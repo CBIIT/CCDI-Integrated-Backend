@@ -9,6 +9,9 @@ import graphql.GraphQL;
 import graphql.language.ObjectTypeDefinition;
 import graphql.schema.idl.SchemaParser;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.opensearch.client.Request;
 
 import java.lang.reflect.Field;
@@ -19,7 +22,6 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyMap;
@@ -30,18 +32,39 @@ import static org.mockito.Mockito.when;
 
 class ParticipantDisplayGraphQLTest {
     private static final List<String> DISPLAY_LISTS = List.of(
-        "consent_group_id", "consent_group_name", "diagnosis", "diagnosis_category",
-        "diagnosis_anatomic_site", "disease_phase",
-        "diagnosis_classification_system", "diagnosis_basis", "diagnosis_comment",
-        "tumor_classification", "toronto_childhood_cancer_staging", "tumor_grade",
-        "tumor_stage_clinical_t", "tumor_stage_clinical_n", "tumor_stage_clinical_m",
-        "tumor_spatial_extent", "treatment_type", "age_at_treatment_start",
-        "age_at_treatment_end", "chemotherapy_agent", "radiation_therapy_type",
-        "beam_radiation_type", "surgery_type", "other_treatment_type", "response"
+        "consent_group_id", "consent_group_name", "diagnosis_category",
+        "tumor_spatial_extent", "beam_radiation_type"
+    );
+    private static final List<String> DISPLAY_STRINGS = List.of(
+        "race",
+        "treatment_type",
+        "age_at_treatment_start",
+        "age_at_treatment_end",
+        "chemotherapy_agent",
+        "radiation_therapy_type",
+        "surgery_type",
+        "other_treatment_type",
+        "response",
+        "age_at_response",
+        "diagnosis",
+        "age_at_diagnosis",
+        "diagnosis_anatomic_site",
+        "disease_phase",
+        "diagnosis_classification_system",
+        "diagnosis_comment",
+        "tumor_classification",
+        "toronto_childhood_cancer_staging",
+        "tumor_grade",
+        "tumor_stage_clinical_t",
+        "tumor_stage_clinical_n",
+        "tumor_stage_clinical_m",
+        "diagnosis_basis"
     );
 
-    @Test
-    void participantDisplayArraysSurviveProjectionAndGraphQLSerialization() throws Exception {
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"first; second"})
+    void participantDisplayReturnsMappedStringsWithoutGraphQLErrors(String displayValue) throws Exception {
         InventoryESService inventory = mock(InventoryESService.class);
         CPIFetcherService cpi = mock(CPIFetcherService.class);
         PrivateESDataFetcher fetcher = new PrivateESDataFetcher(inventory);
@@ -54,18 +77,15 @@ class ParticipantDisplayGraphQLTest {
         source.put("id", "participant-guid");
         source.put("participant_id", "P1");
         source.put("study_id", "S1");
-        Map<String, String> displaySources = Map.of(
-            "treatment_type", "treatment_type_str",
-            "age_at_treatment_start", "age_at_treatment_start_str",
-            "age_at_treatment_end", "age_at_treatment_end_str"
-        );
-        DISPLAY_LISTS.forEach(field -> source.put(
-            displaySources.getOrDefault(field, field), List.of("first", "second")));
-        // Diagnosis ages use the display source, including the unknown-age label.
+        DISPLAY_LISTS.forEach(field -> source.put(field, List.of("first", "second")));
+        Map<String, String> mappedStrings = new LinkedHashMap<>();
+        DISPLAY_STRINGS.forEach(field -> {
+            source.put(field, List.of("original", "list"));
+            mappedStrings.put(field, displayValue);
+        });
+        mappedStrings.forEach((field, value) -> source.put(field + "_str", value));
         source.put("age_at_diagnosis", List.of(10, -999));
-        source.put("age_at_diagnosis_str", List.of("10", "Not Reported"));
         source.put("age_at_response", List.of(30, -999));
-        source.put("age_at_response_str", List.of("30", "Not Reported"));
         source.put("event_free_survival_status", "Event-free");
         source.put("age_at_event_free_survival_status", 50);
         source.put("cause_of_death", "Not Reported");
@@ -80,22 +100,28 @@ class ParticipantDisplayGraphQLTest {
         try {
             when(inventory.collectPage(any(Request.class), anyMap(), any(String[][].class),
                     anyInt(), anyInt()))
-                .thenAnswer(call -> collector.collectPage(response, call.getArgument(2), 1));
+                .thenAnswer(call -> {
+                    var projected = collector.collectPage(response, call.getArgument(2), 1);
+                    mappedStrings.forEach((field, value) ->
+                        assertEquals(value, projected.get(0).get(field), field));
+                    return projected;
+                });
             GraphQL graphQL = GraphQL.newGraphQL(
                 PrivateESDataFetcherRuntimeWiringTest.executablePrivateSchema(
                     PrivateESDataFetcherRuntimeWiringTest.privateEsRegistry(), fetcher.buildRuntimeWiring())
             ).build();
             var result = graphQL.execute("{ participantOverview(first: 1) { "
                 + String.join(" ", DISPLAY_LISTS)
-                + " age_at_diagnosis age_at_response event_free_survival_status"
+                + " " + String.join(" ", DISPLAY_STRINGS)
+                + " event_free_survival_status"
                 + " age_at_event_free_survival_status cause_of_death } }");
-            assertTrue(result.getErrors().isEmpty(), result.getErrors().toString());
+            assertEquals(List.of(), result.getErrors(), result.getErrors().toString());
             Map<String, Object> data = result.getData();
             @SuppressWarnings("unchecked")
             var row = ((List<Map<String, Object>>) data.get("participantOverview")).get(0);
-            DISPLAY_LISTS.forEach(field -> assertEquals(List.of("first", "second"), row.get(field), field));
-            assertEquals(List.of("10", "Not Reported"), row.get("age_at_diagnosis"));
-            assertEquals(List.of("30", "Not Reported"), row.get("age_at_response"));
+            DISPLAY_LISTS.stream()
+                .forEach(field -> assertEquals(List.of("first", "second"), row.get(field), field));
+            mappedStrings.forEach((field, value) -> assertEquals(value, row.get(field), field));
             assertEquals("50", row.get("age_at_event_free_survival_status"));
             assertEquals("Event-free", row.get("event_free_survival_status"));
             assertEquals("Not Reported", row.get("cause_of_death"));
