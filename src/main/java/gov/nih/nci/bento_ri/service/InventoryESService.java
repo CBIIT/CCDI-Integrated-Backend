@@ -29,7 +29,7 @@ public class InventoryESService extends ESService {
     public static final int MAX_ES_SIZE = 10000;
     final Set<String> PARTICIPANT_PARAMS = Set.of("race", "sex_at_birth", "participant_id");
     final Set<String> SURVIVAL_PARAMS = Set.of("last_known_survival_status", "age_at_last_known_survival_status", "first_event", "cause_of_death");
-    final Set<String> TREATMENT_PARAMS = Set.of("treatment_type", "treatment_agent", "age_at_treatment_start", "age_at_treatment_end");
+    final Set<String> TREATMENT_PARAMS = Set.of("treatment_type", "age_at_treatment_start", "age_at_treatment_end");
     final Set<String> TREATMENT_RESPONSE_PARAMS = Set.of("response_category", "age_at_response", "response_system", "response");
     final Set<String> DIAGNOSIS_PARAMS = Set.of( "diagnosis", "disease_phase", "diagnosis_classification_system", "diagnosis_basis", "diagnosis_anatomic_site", "age_at_diagnosis", "diagnosis_category");
     final Set<String> GENETIC_ANALYSIS_PARAMS = Set.of( "alteration", "alteration_type", "fusion_partner_gene", "gene_symbol", "reported_significance", "reported_significance_system", "status");
@@ -164,8 +164,8 @@ public class InventoryESService extends ESService {
             }
         }
 
-        if (indexType.startsWith("files")) {
-            // regular files query
+        if (indexType.startsWith("files") || indexType.equals("idc_table")) {
+            // File and IDC documents share the combined_filters hierarchy.
             List<Object> filter_1 = new ArrayList<>();
             List<Object> combined_filters = new ArrayList<>();
             List<Object> combined_participant_filters = new ArrayList<>();
@@ -416,11 +416,11 @@ public class InventoryESService extends ESService {
                                                     "must",
                                                     List.of(Map.of("exists",
                                                             Map.of("field",
-                                                                    "combined_filters.sample_diagnosis_filters."
+                                                                    "combined_filters.sample_diagnosis_genetic_analysis_filters."
                                                                             + key))),
                                                     "must_not",
                                                     List.of(Map.of("term",
-                                                            Map.of("combined_filters.sample_diagnosis_filters." + key,
+                                                            Map.of("combined_filters.sample_diagnosis_genetic_analysis_filters." + key,
                                                                     -999))))));
                                 } else if (key.equals("participant_age_at_collection")) {
                                     combined_sample_diagnosis_genetic_analysis_filters.add(Map.of(
@@ -428,11 +428,11 @@ public class InventoryESService extends ESService {
                                                     "must",
                                                     List.of(Map.of("exists",
                                                             Map.of("field",
-                                                                    "combined_filters.sample_diagnosis_filters."
+                                                                    "combined_filters.sample_diagnosis_genetic_analysis_filters."
                                                                             + key))),
                                                     "must_not",
                                                     List.of(Map.of("term",
-                                                            Map.of("combined_filters.sample_diagnosis_filters." + key,
+                                                            Map.of("combined_filters.sample_diagnosis_genetic_analysis_filters." + key,
                                                                     -999))))));
                                 } else if (key.equals("age_at_treatment_start")) {
                                     combined_treatment_filters.add(Map.of(
@@ -1328,7 +1328,7 @@ public class InventoryESService extends ESService {
             aggSubSection.put("agg_buckets", Map.of(
                     "terms", terms,
                     "aggs", Map.of("top_reverse_nested", Map.of("reverse_nested", Map.of()))));
-            aggSection.put(aggName, Map.of("nested", Map.of("path", nestedProperty), "aggs", aggSubSection));
+            aggSection.put(aggName, buildNestedFacetAggregation(query, nestedProperty, aggSubSection));
         }
 
         newQuery.put("aggs", aggSection);
@@ -1370,11 +1370,46 @@ public class InventoryESService extends ESService {
             Map<String, Object> innerAggs = new HashMap<>();
             innerAggs.put("agg_buckets", rangeAggSubSection);
 
-            aggSection.put(aggName, Map.of("nested", Map.of("path", nestedProperty), "aggs", innerAggs));
+            aggSection.put(aggName, buildNestedFacetAggregation(query, nestedProperty, innerAggs));
         }
 
         newQuery.put("aggs", aggSection);
         return newQuery;
+    }
+
+    /**
+     * A nested query selects parent participants, but a nested aggregation visits all of their
+     * children again. Reapply that path's query before bucketing so values and remaining filters
+     * refer to the same record. The caller has already excluded the facet's own filter when needed.
+     */
+    private Map<String, Object> buildNestedFacetAggregation(
+            Map<String, Object> query, String nestedPath, Map<String, Object> bucketAggregations) {
+        if (query.get("query") instanceof Map<?, ?> root
+                && root.get("bool") instanceof Map<?, ?> bool
+                && bool.get("filter") instanceof List<?> filters) {
+            for (Object clause : filters) {
+                if (clause instanceof Map<?, ?> filter
+                        && filter.get("nested") instanceof Map<?, ?> nested
+                        && nestedPath.equals(nested.get("path"))) {
+                    return Map.of(
+                            "nested", Map.of("path", nestedPath),
+                            "aggs", Map.of("filtered_records", Map.of(
+                                    "filter", nested.get("query"),
+                                    "aggs", bucketAggregations)));
+                }
+            }
+        }
+        return Map.of("nested", Map.of("path", nestedPath), "aggs", bucketAggregations);
+    }
+
+    /** Read root, nested, and filtered nested facet buckets using the same response contract. */
+    public static JsonArray getCustomAggregationBuckets(JsonObject aggregation) {
+        if (aggregation.has("filtered_records")) {
+            aggregation = aggregation.getAsJsonObject("filtered_records");
+        }
+        return aggregation.has("agg_buckets")
+                ? aggregation.getAsJsonObject("agg_buckets").getAsJsonArray("buckets")
+                : aggregation.getAsJsonArray("buckets");
     }
 
     public Map<String, Object> addCardinalityHelper(String cardinalityAggName) {
@@ -1483,7 +1518,7 @@ public class InventoryESService extends ESService {
 
         Map<String, Integer> data = new HashMap<>();
         JsonObject aggs = jsonObject.getAsJsonObject("aggregations").getAsJsonObject(aggName);
-        JsonArray buckets = aggs.getAsJsonObject("agg_buckets") != null ? aggs.getAsJsonObject("agg_buckets").getAsJsonArray("buckets") : aggs.getAsJsonArray("buckets");
+        JsonArray buckets = getCustomAggregationBuckets(aggs);
         for (var bucket : buckets) {
             JsonObject bucketObj = bucket.getAsJsonObject();
             String key = bucketObj.get("key").getAsString();
@@ -1506,6 +1541,111 @@ public class InventoryESService extends ESService {
             data.put(aggName, aggs.getAsJsonObject(aggName));
         }
         return data;
+    }
+
+    /**
+     * Explicit doc-values counterpart to collectPage. listProperties names GraphQL output
+     * properties that must remain lists even when OpenSearch returns just one value.
+     * The caller requests _source:false and docvalue_fields; no source fallback is used.
+     * Keyword doc values sort/deduplicate lists and omit null/empty arrays. An omitted
+     * field is projected as null; semicolon-delimited scalar strings stay intact.
+     */
+    public List<Map<String, Object>> collectDocValuesPage(Request request, Map<String, Object> query,
+            String[][] properties, Set<String> listProperties, int pageSize, int offset) throws IOException {
+        if (pageSize < 0 || pageSize > ESService.MAX_ES_SIZE || offset < 0) {
+            throw new IOException("Invalid page size or offset");
+        }
+        if (pageSize == 0) {
+            return new ArrayList<>();
+        }
+        if ((long) pageSize + offset <= SCROLL_THRESHOLD) {
+            query.put("size", pageSize);
+            query.put("from", offset);
+            request.setJsonEntity(gson.toJson(query));
+            return collectDocValuesPage(send(request), properties, listProperties, pageSize);
+        }
+
+        query.remove("from");
+        query.put("size", SCROLL_SIZE);
+        request.setJsonEntity(gson.toJson(query));
+        request.addParameter("scroll", "1m");
+        List<Map<String, Object>> rows = new ArrayList<>();
+        String scrollId = null;
+        long skipped = 0;
+        try {
+            while (rows.size() < pageSize) {
+                JsonObject response = send(request);
+                if (response.has("_scroll_id")) {
+                    scrollId = response.get("_scroll_id").getAsString();
+                }
+                JsonArray hits = response.getAsJsonObject("hits").getAsJsonArray("hits");
+                if (hits.isEmpty()) {
+                    break;
+                }
+                for (JsonElement hit : hits) {
+                    if (skipped++ < offset) {
+                        continue;
+                    }
+                    rows.add(collectDocValuesRow(hit.getAsJsonObject(), properties, listProperties));
+                    if (rows.size() == pageSize) {
+                        break;
+                    }
+                }
+                if (rows.size() == pageSize) {
+                    break;
+                }
+                if (scrollId == null) {
+                    throw new IOException("Missing scroll ID in doc-values response");
+                }
+                request = new Request("POST", SCROLL_ENDPOINT);
+                request.setJsonEntity(gson.toJson(Map.of("scroll", "1m", "scroll_id", scrollId)));
+            }
+            return rows;
+        } finally {
+            if (scrollId != null) {
+                Request clear = new Request("DELETE", SCROLL_ENDPOINT);
+                clear.setJsonEntity(gson.toJson(Map.of("scroll_id", scrollId)));
+                try {
+                    send(clear);
+                } catch (IOException e) {
+                    logger.warn("Failed to clear doc-values scroll context", e);
+                }
+            }
+        }
+    }
+
+    public List<Map<String, Object>> collectDocValuesPage(JsonObject response, String[][] properties,
+            Set<String> listProperties, int pageSize) throws IOException {
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (JsonElement hit : response.getAsJsonObject("hits").getAsJsonArray("hits")) {
+            if (rows.size() >= pageSize) {
+                break;
+            }
+            rows.add(collectDocValuesRow(hit.getAsJsonObject(), properties, listProperties));
+        }
+        return rows;
+    }
+
+    private Map<String, Object> collectDocValuesRow(JsonObject hit, String[][] properties,
+            Set<String> listProperties) throws IOException {
+        JsonObject fields = hit.getAsJsonObject("fields");
+        Map<String, Object> row = new HashMap<>();
+        for (String[] property : properties) {
+            JsonArray values = fields == null ? null : fields.getAsJsonArray(property[1]);
+            Object value = null;
+            if (values != null && !values.isEmpty()) {
+                if (listProperties.contains(property[0])) {
+                    value = getValue(values);
+                } else {
+                    if (values.size() != 1) {
+                        throw new IOException("Expected one doc value for scalar property: " + property[0]);
+                    }
+                    value = getValue(values.get(0));
+                }
+            }
+            row.put(property[0], value);
+        }
+        return row;
     }
 
     // Collect a page of data, result will be of pageSize or less if not enough data remains

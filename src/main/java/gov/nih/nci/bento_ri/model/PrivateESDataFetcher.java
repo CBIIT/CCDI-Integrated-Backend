@@ -47,7 +47,6 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
     final String AGG_ENDPOINT = "agg_endpoint";
     final String WIDGET_QUERY = "widget_count_name";
     final String FILTER_COUNT_QUERY = "filter_count_name";
-    final String ADDITIONAL_UPDATE = "additional_update";
 
     private Map<String, List<Map<String, Object>>> facetFilters;
     private Map<String, Map<String, String>> cohortChartProperties;
@@ -76,6 +75,7 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
     final String STUDIES_FOR_COHORTS_END_POINT = "/studies_for_cohorts/_search";
     final String SAMPLES_END_POINT = "/samples_table/_search";
     final String FILES_END_POINT = "/files_table/_search";
+    final String IDC_END_POINT = "/idc_table/_search";
     // Matches indices.yaml index_name for type: about_file (searchablePagesContent.yaml)
     final String GS_ABOUT_END_POINT = "/about_page/_search";
     final String NODES_END_POINT = "/model_nodes/_search";
@@ -91,6 +91,7 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
     final String STUDIES_COUNT_END_POINT = "/studies_table/_count";
     final String SAMPLES_COUNT_END_POINT = "/samples_table/_count";
     final String FILES_COUNT_END_POINT = "/files_table/_count";
+    final String IDC_COUNT_END_POINT = "/idc_table/_count";
     final String NODES_COUNT_END_POINT = "/model_nodes/_count";
     final String PROPERTIES_COUNT_END_POINT = "/model_properties/_count";
     final String VALUES_COUNT_END_POINT = "/model_values/_count";
@@ -240,6 +241,10 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
                         .dataFetcher("fileOverview", env -> {
                             Map<String, Object> args = env.getArguments();
                             return fileOverview(args);
+                        })
+                        .dataFetcher("idcOverview", env -> {
+                            Map<String, Object> args = env.getArguments();
+                            return idcOverview(args);
                         })
                         .dataFetcher("numberOfDiseases", env -> {
                             Map<String, Object> args = env.getArguments();
@@ -703,12 +708,12 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
                 object.put(GS_CATEGORY_TYPE, category.get(GS_CATEGORY_TYPE));
             }
 
-            if (resultFieldName.equals("samples") && objects != null && !objects.isEmpty()) {
+            if (resultFieldName.equals("samples") && !objects.isEmpty()) {
                 enrichGlobalSearchSamplesFromNestedFilters(objects);
             }
 
             // Add CPI data enrichment for participants
-            if (resultFieldName.equals("participants") && objects != null && !objects.isEmpty()) {
+            if (resultFieldName.equals("participants") && !objects.isEmpty()) {
                 enrichGlobalSearchParticipantsFromNestedFilters(objects);
                 enrichGlobalSearchParticipantsWithConsentCodes(objects);
                 // Check if CPIFetcherService is properly injected
@@ -719,7 +724,7 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
                         
                         // Fetch CPI data
                         List<FormattedCPIResponse> cpi_data = cpiFetcherService.fetchAssociatedParticipantIds(extracted_ids);
-                        logger.info("GlobalSearch CPI data received: " + cpi_data.size() + " records");
+                        logger.info("GlobalSearch CPI data received: " + (cpi_data == null ? 0 : cpi_data.size()) + " records");
                         
                         if (cpi_data != null && !cpi_data.isEmpty()) {
                             // Enrich CPI data with additional participant information
@@ -739,7 +744,7 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
                 }
             }
 
-            if (resultFieldName.equals("studies") && objects != null && !objects.isEmpty()) {
+            if (resultFieldName.equals("studies") && !objects.isEmpty()) {
                 normalizeGlobalSearchConsentCodes(objects);
             }
 
@@ -1259,7 +1264,7 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
         List<Map<String, Object>> data = new ArrayList<>();
 
         JsonObject aggs = jsonObject.getAsJsonObject("aggregations").getAsJsonObject(aggName);
-        JsonArray buckets = aggs.getAsJsonObject("agg_buckets") != null ? aggs.getAsJsonObject("agg_buckets").getAsJsonArray("buckets") : aggs.getAsJsonArray("buckets");
+        JsonArray buckets = InventoryESService.getCustomAggregationBuckets(aggs);
         for (JsonElement bucketEl : buckets) {
             JsonObject bucketObj = bucketEl.getAsJsonObject();
             if (!bucketObj.has("key") || bucketObj.get("key").isJsonNull()) {
@@ -1285,7 +1290,7 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
         List<Map<String, Object>> data = new ArrayList<>();
 
         JsonObject aggs = jsonObject.getAsJsonObject("aggregations").getAsJsonObject(aggName);
-        JsonArray buckets = aggs.getAsJsonObject("agg_buckets") != null ? aggs.getAsJsonObject("agg_buckets").getAsJsonArray("buckets") : aggs.getAsJsonArray("buckets");
+        JsonArray buckets = InventoryESService.getCustomAggregationBuckets(aggs);
         for (JsonElement bucketEl : buckets) {
             JsonObject bucketObj = bucketEl.getAsJsonObject();
             String key;
@@ -1461,6 +1466,70 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
         return data;
     }
 
+    private List<Map<String, Object>> collectIdsListParticipants() throws IOException {
+        return collectParticipantDocValues(new HashMap<>(Map.of(
+                "query", Map.of("match_all", Map.of()),
+                "sort", Map.of("participant_id", "asc"))),
+                List.of("id", "participant_id", "study_id"));
+    }
+
+    private List<Map<String, Object>> collectParticipantDocValues(
+            Map<String, Object> query, List<String> fields) throws IOException {
+        Request request = new Request("GET", PARTICIPANTS_END_POINT);
+        request.addParameter("scroll", "1m");
+        query.put("_source", false);
+        query.put("docvalue_fields", fields);
+        query.put("size", 10000);
+        request.setJsonEntity(gson.toJson(query));
+
+        List<Map<String, Object>> participants = new ArrayList<>();
+        String scrollId = null;
+        try {
+            while (participants.size() < ESService.MAX_ES_SIZE) {
+                logger.info("Current records: " + participants.size() + ". Collecting more records...");
+                JsonObject response = inventoryESService.send(request);
+                if (response.has("_scroll_id")) {
+                    scrollId = response.get("_scroll_id").getAsString();
+                }
+                JsonArray hits = response.getAsJsonObject("hits").getAsJsonArray("hits");
+                logger.info("...collected " + hits.size() + " records. Current records: "
+                        + (participants.size() + hits.size()));
+                if (hits.isEmpty()) {
+                    break;
+                }
+                for (JsonElement hit : hits) {
+                    JsonObject values = hit.getAsJsonObject().getAsJsonObject("fields");
+                    Map<String, Object> participant = new HashMap<>();
+                    for (String field : fields) {
+                        JsonArray fieldValues = values == null ? null : values.getAsJsonArray(field);
+                        participant.put(field, fieldValues == null || fieldValues.isEmpty()
+                                ? null : fieldValues.get(0).getAsString());
+                    }
+                    participants.add(participant);
+                    if (participants.size() == ESService.MAX_ES_SIZE) {
+                        break;
+                    }
+                }
+                if (scrollId == null) {
+                    throw new IOException("Missing scroll ID in participant doc-values response");
+                }
+                request = new Request("POST", InventoryESService.SCROLL_ENDPOINT);
+                request.setJsonEntity(gson.toJson(Map.of("scroll", "1m", "scroll_id", scrollId)));
+            }
+            return participants;
+        } finally {
+            if (scrollId != null) {
+                Request clearRequest = new Request("DELETE", InventoryESService.SCROLL_ENDPOINT);
+                clearRequest.setJsonEntity(gson.toJson(Map.of("scroll_id", scrollId)));
+                try {
+                    inventoryESService.send(clearRequest);
+                } catch (IOException e) {
+                    logger.warn("Failed to clear participant doc-values scroll context", e);
+                }
+            }
+        }
+    }
+
     private Map<String, List<Object>> idsLists(Map<String, Object> params) throws IOException {
         String cacheKey = "idsLists".concat(generateCacheKey(params));
         Object cachedResultsRaw = null;
@@ -1475,17 +1544,6 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
         int numCpiRequests = 0;
         int participantCount = 0;
         Map<String, List<Object>> results = null;
-
-        final String[][] participantProperties = new String[][]{
-            new String[]{"id", "id"},
-            new String[]{"study_id", "study_id"},
-            new String[]{"participant_id", "participant_id"}
-        };
-        Map<String, Object> participantParams = new HashMap<>(Map.of(
-            OFFSET, 0,
-            ORDER_BY, "participant_id",
-            SORT_DIRECTION, "asc"
-        ));
 
         if (useCache) {
             cachedResultsRaw = caffeineCache.asMap().get(cacheKey);
@@ -1502,24 +1560,7 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
             return results;
         }
 
-        participantParams.put(PAGE_SIZE, ESService.MAX_ES_SIZE);
-
-        Map<String, String> idsMapping = Map.of(
-            "participant_id", "participant_id",
-            "study_id", "study_id",
-            "id", "id"
-        );
-
-        allParticipants = overview(
-            PARTICIPANTS_END_POINT,
-            participantParams,
-            participantProperties,
-            "participant_id",
-            idsMapping,
-            Set.of(),
-            "nested_filters",
-            "participants_table"
-        );
+        allParticipants = collectIdsListParticipants();
 
         participantCount = allParticipants.size();
 
@@ -1689,6 +1730,17 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
         JsonObject filesCountResult = inventoryESService.send(filesCountRequest);
         int numberOfFiles = filesCountResult.get("count").getAsInt();
 
+        Map<String, Object> idcParams = new HashMap<>(params);
+        // Participant search IDs are GUIDs; IDC document IDs are viewer URLs.
+        if (idcParams.containsKey("id")) {
+            idcParams.put("pid", idcParams.remove("id"));
+        }
+        Map<String, Object> query_idc = inventoryESService.buildFacetFilterQuery(idcParams, RANGE_PARAMS, Set.of(), Set.of(), "nested_filters", "idc_table");
+        Request idcCountRequest = new Request("GET", IDC_COUNT_END_POINT);
+        idcCountRequest.setJsonEntity(gson.toJson(query_idc));
+        JsonObject idcCountResult = inventoryESService.send(idcCountRequest);
+        int numberOfIDC = idcCountResult.get("count").getAsInt();
+
         data.put("numberOfStudies", numberOfStudies);
         data.put("numberOfParticipants", numberOfParticipants);
         data.put("numberOfDiagnosis", numberOfDiagnosis);
@@ -1698,6 +1750,7 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
         data.put("numberOfSurvivals", numberOfSurvivals);
         data.put("numberOfSamples", numberOfSamples);
         data.put("numberOfFiles", numberOfFiles);
+        data.put("numberOfIDC", numberOfIDC);
         data.put("participantsFileCount", participants_file_count);
 
         // Facet filter/widget counts: run in parallel. Unique-participant facets use nested +
@@ -1783,52 +1836,101 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
     }
 
     private List<Map<String, Object>> participantOverview(Map<String, Object> params) throws IOException {
-        // System.out.println(params);
+        // Project display fields from doc values; preserve the remaining GraphQL list fields.
         final String[][] PROPERTIES = new String[][]{
+            new String[]{"pid", "id"},
             new String[]{"id", "id"},
             new String[]{"participant_id", "participant_id"},
             new String[]{"dbgap_accession", "dbgap_accession"},
-                new String[]{"study_id", "study_id"},
-            new String[]{"race", "race"},
+            new String[]{"study_id", "study_id"},
+            new String[]{"consent_group_id", "consent_group_id"},
+            new String[]{"consent_group_name", "consent_group_name"},
+            new String[]{"race", "race_str"},
             new String[]{"sex_at_birth", "sex_at_birth"},
             new String[]{"synonym_id", "alternate_participant_id"},
             new String[]{"files", "files"},
             new String[]{"diagnosis", "diagnosis_str"},
-            new String[]{"anatomic_site", "diagnosis_anatomic_site_str"},
-            new String[]{"diagnosis_category", "diagnosis_category_str"},
+            new String[]{"diagnosis_category", "diagnosis_category"},
+            new String[]{"diagnosis_anatomic_site", "diagnosis_anatomic_site_str"},
             new String[]{"age_at_diagnosis", "age_at_diagnosis_str"},
-            new String[]{"treatment_agent", "treatment_agent_str"},
+            new String[]{"disease_phase", "disease_phase_str"},
+            new String[]{"diagnosis_classification_system", "diagnosis_classification_system_str"},
+            new String[]{"diagnosis_basis", "diagnosis_basis_str"},
+            new String[]{"diagnosis_comment", "diagnosis_comment_str"},
+            new String[]{"tumor_classification", "tumor_classification_str"},
+            new String[]{"toronto_childhood_cancer_staging", "toronto_childhood_cancer_staging_str"},
+            new String[]{"tumor_grade", "tumor_grade_str"},
+            new String[]{"tumor_stage_clinical_t", "tumor_stage_clinical_t_str"},
+            new String[]{"tumor_stage_clinical_n", "tumor_stage_clinical_n_str"},
+            new String[]{"tumor_stage_clinical_m", "tumor_stage_clinical_m_str"},
+            new String[]{"tumor_spatial_extent", "tumor_spatial_extent"},
             new String[]{"treatment_type", "treatment_type_str"},
             new String[]{"age_at_treatment_start", "age_at_treatment_start_str"},
-            new String[]{"first_event", "first_event_str"},
-            new String[]{"last_known_survival_status", "last_known_survival_status_str"},
-            new String[]{"age_at_last_known_survival_status", "age_at_last_known_survival_status_str"},
+            new String[]{"age_at_treatment_end", "age_at_treatment_end_str"},
+            new String[]{"chemotherapy_agent", "chemotherapy_agent_str"},
+            new String[]{"radiation_therapy_type", "radiation_therapy_type_str"},
+            new String[]{"beam_radiation_type", "beam_radiation_type"},
+            new String[]{"surgery_type", "surgery_type_str"},
+            new String[]{"other_treatment_type", "other_treatment_type_str"},
+            new String[]{"response", "response_str"},
+            new String[]{"age_at_response", "age_at_response_str"},
+            new String[]{"first_event", "first_event"},
+            new String[]{"last_known_survival_status", "last_known_survival_status"},
+            new String[]{"age_at_last_known_survival_status", "age_at_last_known_survival_status"},
+            new String[]{"event_free_survival_status", "event_free_survival_status"},
+            new String[]{"age_at_event_free_survival_status", "age_at_event_free_survival_status"},
+            new String[]{"cause_of_death", "cause_of_death"}
         };
 
-        String defaultSort = "participant_id"; // Default sort order
-
+        String defaultSort = "participant_id";
         Map<String, String> mapping = Map.ofEntries(
                 Map.entry("id", "id"),
                 Map.entry("participant_id", "participant_id"),
                 Map.entry("dbgap_accession", "dbgap_accession"),
                 Map.entry("study_id", "study_id"),
+                Map.entry("consent_group_id", "consent_group_id"),
+                Map.entry("consent_group_name", "consent_group_name"),
                 Map.entry("race", "race_str"),
                 Map.entry("sex_at_birth", "sex_at_birth"),
                 Map.entry("synonym_id", "alternate_participant_id"),
                 Map.entry("diagnosis", "diagnosis_str"),
-                Map.entry("diagnosis_category", "diagnosis_category_str"),
+                Map.entry("diagnosis_category", "diagnosis_category"),
                 Map.entry("anatomic_site", "diagnosis_anatomic_site_str"),
+                Map.entry("diagnosis_anatomic_site", "diagnosis_anatomic_site_str"),
                 Map.entry("age_at_diagnosis", "age_at_diagnosis_str"),
-                Map.entry("treatment_agent", "treatment_agent_str"),
+                Map.entry("disease_phase", "disease_phase_str"),
+                Map.entry("diagnosis_classification_system", "diagnosis_classification_system_str"),
+                Map.entry("diagnosis_basis", "diagnosis_basis_str"),
+                Map.entry("diagnosis_comment", "diagnosis_comment_str"),
+                Map.entry("tumor_classification", "tumor_classification_str"),
+                Map.entry("toronto_childhood_cancer_staging", "toronto_childhood_cancer_staging_str"),
+                Map.entry("tumor_grade", "tumor_grade_str"),
+                Map.entry("tumor_stage_clinical_t", "tumor_stage_clinical_t_str"),
+                Map.entry("tumor_stage_clinical_n", "tumor_stage_clinical_n_str"),
+                Map.entry("tumor_stage_clinical_m", "tumor_stage_clinical_m_str"),
+                Map.entry("tumor_spatial_extent", "tumor_spatial_extent"),
                 Map.entry("treatment_type", "treatment_type_str"),
                 Map.entry("age_at_treatment_start", "age_at_treatment_start_str"),
-                Map.entry("first_event", "first_event_str"),
-                Map.entry("last_known_survival_status", "last_known_survival_status_str"),
-                Map.entry("age_at_last_known_survival_status", "age_at_last_known_survival_status_str")
+                Map.entry("age_at_treatment_end", "age_at_treatment_end_str"),
+                Map.entry("chemotherapy_agent", "chemotherapy_agent_str"),
+                Map.entry("radiation_therapy_type", "radiation_therapy_type_str"),
+                Map.entry("beam_radiation_type", "beam_radiation_type"),
+                Map.entry("surgery_type", "surgery_type_str"),
+                Map.entry("other_treatment_type", "other_treatment_type_str"),
+                Map.entry("response", "response_str"),
+                Map.entry("age_at_response", "age_at_response_str"),
+                Map.entry("first_event", "first_event"),
+                Map.entry("last_known_survival_status", "last_known_survival_status"),
+                Map.entry("age_at_last_known_survival_status", "age_at_last_known_survival_status"),
+                Map.entry("event_free_survival_status", "event_free_survival_status"),
+                Map.entry("age_at_event_free_survival_status", "age_at_event_free_survival_status"),
+                Map.entry("cause_of_death", "cause_of_death")
         );
-        
+
         // Get the participant list from overview
-        List<Map<String, Object>> participant_list = overview(PARTICIPANTS_END_POINT, params, PROPERTIES, defaultSort, mapping, Set.of(), "nested_filters", "participants_table");
+        List<Map<String, Object>> participant_list = overview(PARTICIPANTS_END_POINT, params, PROPERTIES, defaultSort, mapping, Set.of(), "nested_filters", "participants_table",
+                Set.of("consent_group_id", "consent_group_name", "files", "diagnosis_category",
+                        "tumor_spatial_extent", "beam_radiation_type"));
 
         insertCPIDataIntoParticipants(participant_list);
 
@@ -2089,77 +2191,12 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
         Map<String, Object> query_params = Map.ofEntries(
             Map.entry("study_id", List.of(studyId))
         );
-        Map<String, Object> data = new HashMap<>();
-        final List<Map<String, Object>> PARTICIPANT_TERM_AGGS = new ArrayList<>();
-        PARTICIPANT_TERM_AGGS.add(Map.of(
-                CARDINALITY_AGG_NAME, "pid",
-                AGG_NAME, "diagnosis",
-                FILTER_COUNT_QUERY, "diagnoses",
-                AGG_ENDPOINT, DIAGNOSIS_END_POINT
-        ));
-        //data_category mapped to data_category
-        PARTICIPANT_TERM_AGGS.add(Map.of(
-                CARDINALITY_AGG_NAME, "pid",
-                AGG_NAME, "data_category",
-                FILTER_COUNT_QUERY, "data_categories",
-                ADDITIONAL_UPDATE, Map.of("Pathology Imaging", 1000, "Sequencing", 500, "Clinical", 1500),
-                AGG_ENDPOINT, FILES_END_POINT
-        ));
-        for (var agg: PARTICIPANT_TERM_AGGS) {
-            String field = (String)agg.get(AGG_NAME);
-            Map<String, Integer> additionalUpdate = (Map<String, Integer>)agg.get(ADDITIONAL_UPDATE);
-            String filterCountQueryName = (String)agg.get(FILTER_COUNT_QUERY);
-            String endpoint = (String)agg.get(AGG_ENDPOINT);
-            String indexType = endpoint.replace("/", "").replace("_search", "");
-            String cardinalityAggName = (String)agg.get(CARDINALITY_AGG_NAME);
-            // System.out.println(cardinalityAggName);
-            List<Map<String, Object>> filterCount = filterSubjectCountBy(field, query_params, endpoint, cardinalityAggName, indexType);
-            if(RANGE_PARAMS.contains(field)) {
-                study.put(filterCountQueryName, filterCount.get(0));
-            } else {
-                study.put(filterCountQueryName, filterCount);
-            }
-
-            if (additionalUpdate != null) {
-                List<Map<String, Object>> filterCount_2_update = (List<Map<String, Object>>)study.get(filterCountQueryName);
-                List<String> facetValues_need_update = new ArrayList<String>();
-                //check if the count for each of the group within the filterCount is smaller than the marked number
-                for (Map<String, Object> map : filterCount_2_update) {
-                    String group = (String)map.get("group");
-                    if (additionalUpdate.containsKey(group)) {
-                        int count = (Integer)map.get("subjects");
-                        int marked = (Integer)additionalUpdate.get(group);
-                        if (count > marked) {
-                            //need to perform query
-                            facetValues_need_update.add(group);
-                        }
-                    }
-                }
-                //if any facet value is above the number, perform the query
-                if (facetValues_need_update.size() > 0) {
-                    Map<String, Object> query_4_update = inventoryESService.buildFacetFilterQuery(query_params, RANGE_PARAMS, Set.of(field), Set.of(), "nested_filters", "participants_table");
-                    String prop = field;
-                    query_4_update = inventoryESService.addCustomAggregations(query_4_update, "facetAgg", prop, "sample_diagnosis_genetic_analysis_file_filters");
-                    Request request = new Request("GET", PARTICIPANTS_END_POINT);
-                    request.setJsonEntity(gson.toJson(query_4_update));
-                    JsonObject jsonObject = inventoryESService.send(request);
-                    Map<String, Integer> updated_values = inventoryESService.collectCustomTerms(jsonObject, "facetAgg");
-                    //update the facet value one more time
-                    List<Map<String, Object>> filterCount_new = new ArrayList<Map<String, Object>>();
-                    for (Map<String, Object> map : filterCount_2_update) {
-                        String group = (String)map.get("group");
-                        int count = (Integer)map.get("subjects");
-                        // System.out.println(count);
-                        if (facetValues_need_update.indexOf(group) >= 0) {
-                            count = updated_values.get(group);
-                            // System.out.println("-->"+ count);
-                        }
-                        filterCount_new.add(Map.of("group", group, "subjects", count));
-                    }
-                    study.put(filterCountQueryName, filterCount_new);
-                }
-            }
-        }
+        study.put("diagnoses", filterSubjectCountBy(
+                "diagnosis", query_params, DIAGNOSIS_END_POINT, "pid", "diagnoses_table"));
+        // Each files_table document represents one distinct DCF file. Count documents per
+        // category, including study-level files that have no associated participant.
+        study.put("data_categories", filterSubjectCountBy(
+                "data_category", query_params, FILES_END_POINT, null, "files_table"));
 
         // todo: querying idc_tcia index for the supporting data
         // if error, return default idc, tcia data
@@ -2925,7 +2962,7 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
 
     private List<Map<String, Object>> geneticAnalysisOverview(Map<String, Object> params) throws IOException {
         final String[][] PROPERTIES = new String[][]{
-            new String[]{"ga_id", "id"},
+            new String[]{"id", "id"},
             new String[]{"pid", "pid"},
             new String[]{"genetic_analysis_id", "genetic_analysis_id"},
             new String[]{"participant_id", "participant_id"},
@@ -2983,7 +3020,7 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
 
     private List<Map<String, Object>> treatmentOverview(Map<String, Object> params) throws IOException {
         final String[][] PROPERTIES = new String[][]{
-            new String[]{"t_id", "id"},
+            new String[]{"id", "id"},
             new String[]{"pid", "pid"},
             new String[]{"treatment_id", "treatment_id"},
             new String[]{"participant_id", "participant_id"},
@@ -3013,7 +3050,7 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
 
     private List<Map<String, Object>> treatmentResponseOverview(Map<String, Object> params) throws IOException {
         final String[][] PROPERTIES = new String[][]{
-            new String[]{"tr_id", "id"},
+            new String[]{"id", "id"},
             new String[]{"pid", "pid"},
             new String[]{"treatment_response_id", "treatment_response_id"},
             new String[]{"participant_id", "participant_id"},
@@ -3043,7 +3080,7 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
 
     private List<Map<String, Object>> survivalOverview(Map<String, Object> params) throws IOException {
         final String[][] PROPERTIES = new String[][]{
-            new String[]{"s_id", "id"},
+            new String[]{"id", "id"},
             new String[]{"pid", "pid"},
             new String[]{"survival_id", "survival_id"},
             new String[]{"participant_id", "participant_id"},
@@ -3144,6 +3181,7 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
     private List<Map<String, Object>> sampleOverview(Map<String, Object> params) throws IOException {
         final String[][] PROPERTIES = new String[][]{
             new String[]{"id", "id"},
+            new String[]{"pid", "pid"},
             new String[]{"sample_id", "sample_id"},
             new String[]{"participant_id", "participant_id"},
             new String[]{"study_id", "study_id"},
@@ -3188,6 +3226,7 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
     private List<Map<String, Object>> fileOverview(Map<String, Object> params) throws IOException {
         final String[][] PROPERTIES = new String[][]{
             new String[]{"id", "id"},
+            new String[]{"pid", "pid"},
             new String[]{"file_id", "file_id"},
             new String[]{"guid", "datamodel_dcf_indexd_guid"},
             new String[]{"datamodel_dcf_indexd_guid", "datamodel_dcf_indexd_guid"},
@@ -3254,6 +3293,40 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
         );
 
         return overview(FILES_END_POINT, params, PROPERTIES, defaultSort, mapping, Set.of(), "nested_filters", "files_table");
+    }
+
+    private List<Map<String, Object>> idcOverview(Map<String, Object> params) throws IOException {
+        final String[][] properties = new String[][]{
+            new String[]{"id", "id"},
+            new String[]{"pid", "pid"},
+            new String[]{"slim_url", "slim_url"},
+            new String[]{"study_uid", "study_uid"},
+            new String[]{"series_uid", "series_uid"},
+            new String[]{"study_id", "study_id"},
+            new String[]{"participant_id", "participant_id"},
+            new String[]{"sample_id", "sample_id"},
+            new String[]{"image_modality", "image_modality"},
+            new String[]{"magnification", "magnification"},
+            new String[]{"fixation_embedding_method", "fixation_embedding_method"},
+            new String[]{"staining_method", "staining_method"}
+        };
+
+        Map<String, String> sortFields = new HashMap<>();
+        for (String[] property : properties) {
+            sortFields.put(property[0], property[1]);
+        }
+
+        List<Map<String, Object>> page = overview(
+                IDC_END_POINT, params, properties, "slim_url", sortFields,
+                Set.of(), "nested_filters", "idc_table");
+        // IDC loaders may store these consistent per-URL values as singleton arrays.
+        for (Map<String, Object> row : page) {
+            for (String field : List.of(
+                    "image_modality", "magnification", "fixation_embedding_method", "staining_method")) {
+                row.put(field, extractStringValue(row, field));
+            }
+        }
+        return page;
     }
 
     private Map<String, Object> getFilenames(Map<String, Object> params) throws IOException {
@@ -3495,6 +3568,11 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
     // if the nestedProperty is set, this will filter based upon the params against the nested property for the endpoint's index.
     // otherwise, this will filter based upon the params against the top level properties for the index
     private List<Map<String, Object>> overview(String endpoint, Map<String, Object> params, String[][] properties, String defaultSort, Map<String, String> mapping, Set<String> regular_fields, String nestedProperty, String overviewType) throws IOException {
+        return overview(endpoint, params, properties, defaultSort, mapping, regular_fields, nestedProperty, overviewType, null);
+    }
+
+    // Opt in per overview. A null list-field set keeps the existing _source retrieval path.
+    private List<Map<String, Object>> overview(String endpoint, Map<String, Object> params, String[][] properties, String defaultSort, Map<String, String> mapping, Set<String> regular_fields, String nestedProperty, String overviewType, Set<String> docValueListProperties) throws IOException {
         
         Request request = new Request("GET", endpoint);
         Map<String, Object> query = inventoryESService.buildFacetFilterQuery(params, RANGE_PARAMS, Set.of(PAGE_SIZE, OFFSET, ORDER_BY, SORT_DIRECTION), regular_fields, nestedProperty, overviewType);
@@ -3502,6 +3580,12 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
         String order_by = (String)params.get(ORDER_BY);
         String direction = ((String)params.get(SORT_DIRECTION)).toLowerCase();
         query.put("sort", mapSortOrder(order_by, direction, defaultSort, mapping));
+        if (docValueListProperties != null) {
+            query.put("_source", false);
+            query.put("docvalue_fields", Arrays.stream(properties).map(property -> property[1]).distinct().toList());
+            return inventoryESService.collectDocValuesPage(request, query, properties, docValueListProperties,
+                    (int) params.get(PAGE_SIZE), (int) params.get(OFFSET));
+        }
         // "_source": {"exclude": [ "sample_diagnosis_file_filters"]}
         if (overviewType.equals("participants_table")) {
             query.put("_source", Map.of("exclude", Set.of("sample_diagnosis_genetic_analysis_file_filters", "survival_filters", "treatment_filters", "treatment_response_filters")));
@@ -3529,7 +3613,7 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
         }
         if (overviewType.equals("files_table")) {
             query.put("_source", Map.of("includes", Set.of(
-                    "id", "file_id", "guid", "file_name", "data_category", "file_description", "file_type", "file_size",
+                    "id", "pid", "file_id", "guid", "file_name", "data_category", "file_description", "file_type", "file_size",
                     "library_selection", "library_source_material", "library_source_molecule", "library_strategy",
                     "file_mapping_level", "file_access", "anatomic_site", "participant_age_at_collection",
                     "sample_tumor_status", "tumor_spatial_extent", "sample_description", "percent_tumor",
@@ -3537,6 +3621,11 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
                     "study_id", "participant_id", "sample_id", "md5sum", "files",
                     "datamodel_dcf_indexd_guid", "datamodel_guid", "datamodel_file_id")));
             //query.put("_source", Map.of("exclude", Set.of("combined_filters", "participant_filters", "sample_diagnosis_filters", "survival_filters", "treatment_filters", "treatment_response_filters")));
+        }
+        if (overviewType.equals("idc_table")) {
+            query.put("_source", Map.of("includes", Set.of(
+                    "id", "pid", "slim_url", "study_uid", "series_uid", "study_id", "participant_id", "sample_id",
+                    "image_modality", "magnification", "fixation_embedding_method", "staining_method")));
         }
         int pageSize = (int) params.get(PAGE_SIZE);
         int offset = (int) params.get(OFFSET);
@@ -3572,15 +3661,9 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
     }
 
     private List<Map<String, Object>> findParticipantIdsInList(Map<String, Object> params) throws IOException {
-        final String[][] properties = new String[][]{
-                new String[]{"participant_id", "participant_id"},
-                new String[]{"study_id", "study_id"}
-        };
-
+        // TODO: Rename the GraphQL argument participant_id to participant_ids with client updates.
         Map<String, Object> query = esService.buildListQuery(params, Set.of(), false);
-        Request request = new Request("GET",PARTICIPANTS_END_POINT);
-
-        return esService.collectPage(request, query, properties, ESService.MAX_ES_SIZE, 0);
+        return collectParticipantDocValues(query, List.of("participant_id", "study_id"));
     }
 
     private Integer numberOfDiseases(Map<String, Object> params) throws IOException {
@@ -3888,13 +3971,13 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
     }
 
     private String generateCacheKey(Map<String, Object> params) throws IOException {
-        List<String> keys = new ArrayList<>();
-        for (String key: params.keySet()) {
+        Map<String, Object> normalizedParams = new TreeMap<>();
+        for (Map.Entry<String, Object> entry : params.entrySet()) {
+            String key = entry.getKey();
+            Object rawValue = entry.getValue();
             if (RANGE_PARAMS.contains(key)) {
                 List<Integer> bounds = null;
-                Object boundsRaw = params.get(key);
-
-                if (boundsRaw instanceof List<?> rawBounds) {
+                if (rawValue instanceof List<?> rawBounds) {
                     List<Integer> casted = new ArrayList<>();
                     for (Object o : rawBounds) {
                         if (o instanceof Number) {
@@ -3912,39 +3995,25 @@ public class PrivateESDataFetcher extends AbstractPrivateESDataFetcher {
                     if (lower == null && higher == null) {
                         throw new IOException("Lower bound and Upper bound can't be both null!");
                     }
-                    keys.add(key.concat(String.valueOf(lower)).concat(String.valueOf(higher)));
+                    normalizedParams.put(key, Arrays.asList(lower, higher));
                 }
             } else {
-                List<String> valueSet = null;
-                Object valueSetRaw = params.get(key);
-
-                if (valueSetRaw instanceof List<?> rawList) {
-                    List<String> asStrings = new ArrayList<>();
-                    for (Object o : rawList) {
-                        asStrings.add(o != null ? o.toString() : "null");
+                if (rawValue instanceof List<?> rawList) {
+                    if (!rawList.isEmpty()
+                            && !(rawList.size() == 1 && "".equals(rawList.get(0)))) {
+                        normalizedParams.put(key, new ArrayList<>(rawList));
                     }
-                    valueSet = asStrings;
-                } else if (valueSetRaw instanceof String s) {
-                    valueSet = List.of(s);
-                } else if (valueSetRaw instanceof Number n) {
-                    valueSet = List.of(n.toString());
-                } else if (valueSetRaw instanceof Boolean b) {
-                    valueSet = List.of(b.toString());
-                }
-
-                if (valueSet != null) {
-                    if (valueSet.size() > 0 && !(valueSet.size() == 1 && valueSet.get(0).equals(""))) {
-                        keys.add(key.concat(valueSet.toString()));
+                } else if (rawValue instanceof String value) {
+                    if (!value.isEmpty()) {
+                        normalizedParams.put(key, value);
                     }
+                } else if (rawValue instanceof Number || rawValue instanceof Boolean) {
+                    normalizedParams.put(key, rawValue);
                 }
             }
         }
 
-        if (keys.isEmpty()) {
-            return "all";
-        } else {
-            return keys.toString();
-        }
+        return normalizedParams.isEmpty() ? "all" : gson.toJson(normalizedParams);
     }
 
     /**

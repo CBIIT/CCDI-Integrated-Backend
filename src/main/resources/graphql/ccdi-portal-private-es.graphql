@@ -1148,7 +1148,6 @@ type SearchParticipantsResult {
     filterParticipantCountByFusionPartnerGene: [SearchParticipantsReturnObject]
     filterParticipantCountByStatus: [SearchParticipantsReturnObject]
     filterParticipantCountByTreatmentType: [SearchParticipantsReturnObject]
-    filterParticipantCountByTreatmentAgent: [SearchParticipantsReturnObject]
     filterParticipantCountByAgeAtTreatmentStart: RangeCount
     filterParticipantCountByAgeAtTreatmentEnd: RangeCount
     filterParticipantCountByResponse: [SearchParticipantsReturnObject]
@@ -1179,6 +1178,7 @@ type SearchParticipantsResult {
     numberOfParticipants: Int
     numberOfSamples: Int
     numberOfFiles: Int
+    numberOfIDC: Int
     numberOfDiagnosis: Int
     numberOfGeneticAnalyses: Int
     numberOfSurvivals: Int
@@ -1219,28 +1219,53 @@ type CPIOverViewResult {
 }
 
 type ParticipantOverViewResult {
+    pid: String
     id: String
     participant_id: String
     dbgap_accession: String
     study_id: String
-    race: [String]
+    consent_group_id: [String]
+    consent_group_name: [String]
+    race: String
     sex_at_birth: String
     synonym_id: String
     files: [String]
     diagnosis: String
-    diagnosis_category: String
-    anatomic_site: String
+    diagnosis_category: [String]
+    diagnosis_anatomic_site: String
     age_at_diagnosis: String
-    treatment_agent: String
+    disease_phase: String
+    diagnosis_classification_system: String
+    diagnosis_basis: String
+    diagnosis_comment: String
+    tumor_classification: String
+    toronto_childhood_cancer_staging: String
+    tumor_grade: String
+    tumor_stage_clinical_t: String
+    tumor_stage_clinical_n: String
+    tumor_stage_clinical_m: String
+    tumor_spatial_extent: [String]
     treatment_type: String
     age_at_treatment_start: String
+    age_at_treatment_end: String
+    chemotherapy_agent: String
+    radiation_therapy_type: String
+    beam_radiation_type: [String]
+    surgery_type: String
+    other_treatment_type: String
+    response: String
+    age_at_response: String
     first_event: String
     last_known_survival_status: String
     age_at_last_known_survival_status: String
+    event_free_survival_status: String
+    age_at_event_free_survival_status: String
+    cause_of_death: String
     cpi_data: [CPIOverViewResult]
 }
 
 type DiagnosisOverViewResult {
+    pid: String
     id: String
     diagnosis_id: String
     participant_id: String
@@ -1265,6 +1290,7 @@ type DiagnosisOverViewResult {
 }
 
 type GeneticAnalysisOverviewResult {
+    pid: String
     dbgap_accession: String
     participant_id: String
     study_id: String
@@ -1311,6 +1337,7 @@ type StudyOverViewResult {
 }
 
 type SampleOverViewResult {
+    pid: String
     id: String
     sample_id: String
     participant_id: String
@@ -1331,6 +1358,7 @@ type SampleOverViewResult {
 }
 
 type SurvivalOverViewResult {
+    pid: String
     id: String
     dbgap_accession: String
     participant_id: String
@@ -1345,6 +1373,7 @@ type SurvivalOverViewResult {
 }
 
 type TreatmentOverViewResult {
+    pid: String
     id: String
     dbgap_accession: String
     participant_id: String
@@ -1357,6 +1386,7 @@ type TreatmentOverViewResult {
 }
 
 type TreatmentResponseOverViewResult {
+    pid: String
     id: String
     dbgap_accession: String
     participant_id: String
@@ -1369,6 +1399,7 @@ type TreatmentResponseOverViewResult {
 }
 
 type FileOverViewResult {
+    pid: [String]
     id: String
     file_name: String
     data_category: [String]
@@ -1401,6 +1432,21 @@ type FileOverViewResult {
     datamodel_file_id: [String]
     md5sum: String
     files: [String]
+}
+
+type IDCOverviewResult {
+    pid: [String]
+    id: String
+    slim_url: String
+    study_uid: String
+    series_uid: String
+    study_id: String
+    participant_id: [String]
+    sample_id: [String]
+    image_modality: String
+    magnification: String
+    fixation_embedding_method: String
+    staining_method: String
 }
 
 type FilenamesResult {
@@ -1477,6 +1523,7 @@ schema {
 
 type QueryType {
     esVersion: String
+    # TODO: Rename participant_id to participant_ids with corresponding client updates.
     findParticipantIdsInList(participant_id: [String] = []): [ParticipantResult]
     globalSearch (input: String, first: Int = 10, offset: Int = 0): GlobalSearchResult
 
@@ -1543,7 +1590,6 @@ type QueryType {
 
         # Treatments
         treatment_type: [String] = [""],
-        treatment_agent: [String] = [""],
         age_at_treatment_start: [Int] = [0],
         age_at_treatment_start_unknownAges: [String] = [""],
         age_at_treatment_end: [Int] = [0],
@@ -1625,7 +1671,6 @@ type QueryType {
 
         # Treatments
         treatment_type: [String] = [""],
-        treatment_agent: [String] = [""],
         age_at_treatment_start: [Int] = [0],
         age_at_treatment_start_unknownAges: [String] = [""],
         age_at_treatment_end: [Int] = [0],
@@ -1725,7 +1770,6 @@ type QueryType {
         age_at_treatment_end: [Int] = [0],
         age_at_treatment_end_unknownAges: [String] = [""],
         treatment_type: [String] = [""],
-        treatment_agent: [String] = [""],
 
         # Treatment Responses
         response: [String] = [""],
@@ -1814,7 +1858,6 @@ type QueryType {
         age_at_treatment_end: [Int] = [0],
         age_at_treatment_end_unknownAges: [String] = [""],
         treatment_type: [String] = [""],
-        treatment_agent: [String] = [""],
 
         # Treatment Responses
         response: [String] = [""],
@@ -1902,7 +1945,6 @@ type QueryType {
         age_at_treatment_end: [Int] = [0],
         age_at_treatment_end_unknownAges: [String] = [""],
         treatment_type: [String] = [""],
-        treatment_agent: [String] = [""],
 
         # Treatment Responses
         response: [String] = [""],
@@ -1991,7 +2033,6 @@ type QueryType {
         age_at_treatment_end: [Int] = [0],
         age_at_treatment_end_unknownAges: [String] = [""],
         treatment_type: [String] = [""],
-        treatment_agent: [String] = [""],
 
         # Treatment Responses
         response: [String] = [""],
@@ -2080,7 +2121,6 @@ type QueryType {
         age_at_treatment_end: [Int] = [0],
         age_at_treatment_end_unknownAges: [String] = [""],
         treatment_type: [String] = [""],
-        treatment_agent: [String] = [""],
 
         # Treatment Responses
         response: [String] = [""],
@@ -2168,7 +2208,6 @@ type QueryType {
         age_at_treatment_end: [Int] = [0],
         age_at_treatment_end_unknownAges: [String] = [""],
         treatment_type: [String] = [""],
-        treatment_agent: [String] = [""],
 
         # Treatment Responses
         id: [String] = [""], 
@@ -2257,7 +2296,6 @@ type QueryType {
         age_at_treatment_end: [Int] = [0],
         age_at_treatment_end_unknownAges: [String] = [""],
         treatment_type: [String] = [""],
-        treatment_agent: [String] = [""],
         
         # Treatment Responses
         response: [String] = [""],
@@ -2346,7 +2384,6 @@ type QueryType {
         age_at_treatment_end: [Int] = [0],
         age_at_treatment_end_unknownAges: [String] = [""],
         treatment_type: [String] = [""],
-        treatment_agent: [String] = [""],
         
         # Treatment Responses
         response: [String] = [""],
@@ -2394,6 +2431,94 @@ type QueryType {
         sort_direction: String = ""
     ): [FileOverViewResult]
 
+    idcOverview (
+        import_data: [String] = [""],
+
+        # Demographics
+        pid: [String] = [""], # Participant GUID
+        participant_ids: [String] = [""],
+        race: [String] = [""],
+        sex_at_birth: [String] = [""],
+
+        # Diagnoses
+        age_at_diagnosis: [Int] = [0],
+        age_at_diagnosis_unknownAges: [String] = [""],
+        diagnosis_anatomic_site: [String] = [""],
+        disease_phase: [String] = [""],
+        diagnosis_classification_system: [String] = [""],
+        diagnosis_basis: [String] = [""],
+        diagnosis: [String] = [""],
+        diagnosis_category: [String] = [""],
+
+        # Genetic Analyses
+        alteration: [String] = [""],
+        alteration_type: [String] = [""],
+        fusion_partner_gene: [String] = [""],
+        gene_symbol: [String] = [""],
+        reported_significance: [String] = [""],
+        reported_significance_system: [String] = [""],
+        status: [String] = [""],
+
+        # Survivals
+        age_at_last_known_survival_status: [Int] = [0],
+        age_at_last_known_survival_status_unknownAges: [String] = [""],
+        cause_of_death: [String] = [""],
+        first_event: [String] = [""],
+        last_known_survival_status: [String] = [""]
+
+        # Treatments
+        age_at_treatment_start: [Int] = [0],
+        age_at_treatment_start_unknownAges: [String] = [""],
+        age_at_treatment_end: [Int] = [0],
+        age_at_treatment_end_unknownAges: [String] = [""],
+        treatment_type: [String] = [""],
+
+        # Treatment Responses
+        response: [String] = [""],
+        age_at_response: [Int] = [0],
+        age_at_response_unknownAges: [String] = [""],
+        response_category: [String] = [""],
+        response_system: [String] = [""],
+
+        # Samples
+        sample_anatomic_site: [String] = [""],
+        participant_age_at_collection: [Int] = [0],
+        participant_age_at_collection_unknownAges: [String] = [""],
+        sample_tumor_status: [String] = [""],
+        tumor_spatial_extent: [String] = [""],
+
+        # Files
+        id: [String] = [""],
+        data_category: [String] = [""],
+        file_type: [String] = [""],
+        file_mapping_level: [String] = [""],
+        library_selection: [String] = [""],
+        library_source_material: [String] = [""],
+        library_source_molecule: [String] = [""],
+        library_strategy: [String] = [""],
+        anatomic_site: [String] = [""],
+        sample_description: [String] = [""],
+        percent_tumor: [String] = [""],
+        percent_necrosis: [String] = [""],
+        file_size: [String] = [""],
+        file_description: [String] = [""],
+        consent_codes: [String] = [""],
+        file_access: [String] = [""],
+        fixation_embedding_method: [String] = [""],
+        staining_method: [String] = [""],
+
+        # Studies
+        dbgap_accession: [String] = [""],
+        study_name: [String] = [""],
+        study_phase: [String] = [""],
+
+        # Table config
+        first: Int = 10,
+        offset: Int = 0,
+        order_by: String = "",
+        sort_direction: String = ""
+    ): [IDCOverviewResult]
+
     getFilenames (
         filename: String,
         import_data: [String] = [""],
@@ -2436,7 +2561,6 @@ type QueryType {
         age_at_treatment_end: [Int] = [0],
         age_at_treatment_end_unknownAges: [String] = [""],
         treatment_type: [String] = [""],
-        treatment_agent: [String] = [""],
         
         # Treatment Responses
         response: [String] = [""],
