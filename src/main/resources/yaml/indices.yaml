@@ -1932,7 +1932,6 @@ indices:
         - study_phase
         - study_data_types
         - promotion_status
-        - crdc_id
         - clinical_measure_files.clinical_measure_file_id
         - clinical_measure_files.file_name
         - clinical_measure_files.data_category
@@ -1949,7 +1948,6 @@ indices:
         - clinical_measure_files.checksum_value
         - clinical_measure_files.participant_list
         - clinical_measure_files.guid
-        - clinical_measure_files.crdc_id
         - generic_files.generic_file_id
         - generic_files.file_name
         - generic_files.data_category
@@ -1963,7 +1961,6 @@ indices:
         - generic_files.file_url
         - generic_files.dcf_indexd_guid
         - generic_files.guid
-        - generic_files.crdc_id
         - publications.publication_id
         - publications.pubmed_id
         - publications.guid
@@ -1989,7 +1986,6 @@ indices:
         - study_personnels.institution
         - study_personnels.orcid
         - study_personnels.guid
-        - study_personnels.crdc_id
         - study_statuses.study_status_id
         - study_statuses.repository_name
         - study_statuses.version
@@ -2038,8 +2034,7 @@ indices:
             stu.study_period_stop AS study_period_stop,
             stu.study_data_types AS study_data_types,
             stu.promotion_status AS promotion_status,
-            stu.guid AS guid,
-            stu.crdc_id AS crdc_id
+            stu.guid AS guid
         page_size: 100
       - name: "clinical_measure_files"
         query: |
@@ -2069,8 +2064,7 @@ indices:
               checksum_algorithm: item.checksum_algorithm,
               checksum_value: item.checksum_value,
               participant_list: item.participant_list,
-              guid: item.guid,
-              crdc_id: item.crdc_id
+              guid: item.guid
             } END AS projected_item
           WITH
             stu,
@@ -2102,8 +2096,7 @@ indices:
               authz: item.authz,
               file_url: item.file_url,
               dcf_indexd_guid: item.dcf_indexd_guid,
-              guid: item.guid,
-              crdc_id: item.crdc_id
+              guid: item.guid
             } END AS projected_item
           WITH
             stu,
@@ -2218,8 +2211,7 @@ indices:
               email_address: item.email_address,
               institution: item.institution,
               orcid: item.orcid,
-              guid: item.guid,
-              crdc_id: item.crdc_id
+              guid: item.guid
             } END AS projected_item
           WITH
             stu,
