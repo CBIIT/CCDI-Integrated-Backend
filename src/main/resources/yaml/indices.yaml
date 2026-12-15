@@ -3,15 +3,15 @@ indices:
   # Participants with nested lists of diagnoses, files, genetic analyses, etc.
   - index_name: cohorts
     id_field: id
-    mapping: # Properties are listed in the same order as they appear in ccdi-dcc-model.yml
+    mapping:
       keyword:
         - id
         - participant_id
         - race
         - sex_at_birth
+        - species
         - occupation
         - guid # Identical to id in this index. Returned in cohort metadata JSON
-        - crdc_id
         - consent_group_guid
         - study_guid
         - clinical_measure_files.clinical_measure_file_id
@@ -22,26 +22,37 @@ indices:
         - clinical_measure_files.md5sum
         - clinical_measure_files.file_mapping_level
         - clinical_measure_files.file_access
-        - clinical_measure_files.acl
-        - clinical_measure_files.authz
         - clinical_measure_files.file_url
-        - clinical_measure_files.dcf_indexd_guid
+        - clinical_measure_files.study_source_file_url
         - clinical_measure_files.checksum_algorithm
         - clinical_measure_files.checksum_value
-        - clinical_measure_files.participant_list
+        - clinical_measure_files.acl
+        - clinical_measure_files.authz
+        - clinical_measure_files.dcf_indexd_guid
         - clinical_measure_files.guid
-        - clinical_measure_files.crdc_id
+        - generic_files.generic_file_id
+        - generic_files.file_name
+        - generic_files.data_category
+        - generic_files.file_type
+        - generic_files.file_description
+        - generic_files.md5sum
+        - generic_files.file_mapping_level
+        - generic_files.file_access
+        - generic_files.file_url
+        - generic_files.study_source_file_url
+        - generic_files.acl
+        - generic_files.authz
+        - generic_files.dcf_indexd_guid
+        - generic_files.guid
         - diagnoses.diagnosis_id
         - diagnoses.submitted_diagnosis
-        - diagnoses.diagnosis
-        - diagnoses.diagnosis_category
-        - diagnoses.diagnosis_classification_system
+        - diagnoses.submitted_diagnosis_category
+        - diagnoses.submitted_diagnosis_classification_system
         - diagnoses.diagnosis_basis
-        - diagnoses.diagnosis_comment
         - diagnoses.disease_phase
         - diagnoses.tumor_spatial_extent
         - diagnoses.submitted_anatomic_site
-        - diagnoses.anatomic_site
+        - diagnoses.diagnosis_comment
         - diagnoses.toronto_childhood_cancer_staging
         - diagnoses.tumor_stage_clinical_t
         - diagnoses.tumor_stage_clinical_n
@@ -51,19 +62,18 @@ indices:
         - diagnoses.tumor_grade_source
         - diagnoses.year_of_diagnosis
         - diagnoses.laterality
+        - diagnoses.diagnosis
+        - diagnoses.diagnosis_category
+        - diagnoses.diagnosis_classification_system
+        - diagnoses.anatomic_site
         - diagnoses.guid
         - exposures.exposure_id
+        - exposures.exposure_type
         - exposures.alcohol_history
         - exposures.alcohol_intensity
-        - exposures.asbestos_exposure
-        - exposures.coal_dust_exposure
-        - exposures.environmental_tobacco_smoke_exposure
-        - exposures.radon_exposure
-        - exposures.respirable_crystalline_silica_exposure
         - exposures.smoking_frequency
         - exposures.time_between_waking_and_first_smoke
         - exposures.tobacco_smoking_status
-        - exposures.type_of_smoke_exposure
         - exposures.type_of_tobacco_used
         - exposures.guid
         - family_relationships.family_relationship_id
@@ -71,18 +81,20 @@ indices:
         - family_relationships.family_id
         - family_relationships.guid
         - genetic_analyses.genetic_analysis_id
-        - genetic_analyses.genomic_source_category
+        - genetic_analyses.status
+        - genetic_analyses.alteration_category
         - genetic_analyses.reported_significance
-        - genetic_analyses.reported_significance_system
-        - genetic_analyses.test
-        - genetic_analyses.method
-        - genetic_analyses.result
+        - genetic_analyses.platform
+        - genetic_analyses.analysis_type
+        - genetic_analyses.analysis_method
         - genetic_analyses.reference_genome
         - genetic_analyses.chromosome
         - genetic_analyses.cytoband
         - genetic_analyses.gene_symbol
+        - genetic_analyses.alteration_region
+        - genetic_analyses.alteration_region_number
+        - genetic_analyses.alteration_location_role
         - genetic_analyses.transcript
-        - genetic_analyses.exon
         - genetic_analyses.hgvs_coding
         - genetic_analyses.hgvs_protein
         - genetic_analyses.hgvs_genome
@@ -90,12 +102,9 @@ indices:
         - genetic_analyses.alteration_type
         - genetic_analyses.alteration_effect
         - genetic_analyses.iscn
-        - genetic_analyses.status
-        - genetic_analyses.fusion_partner_gene
-        - genetic_analyses.fusion_partner_transcript
-        - genetic_analyses.fusion_partner_exon
-        - genetic_analyses.translocation_partner_chromosome
-        - genetic_analyses.translocation_partner_cytoband
+        - genetic_analyses.zygosity
+        - genetic_analyses.external_references
+        - genetic_analyses.alteration_description
         - genetic_analyses.guid
         - laboratory_tests.laboratory_test_id
         - laboratory_tests.laboratory_test_method
@@ -108,7 +117,8 @@ indices:
         - laboratory_tests.guid
         - medical_histories.medical_history_id
         - medical_histories.medical_history_category
-        - medical_histories.medical_history_condition
+        - medical_histories.medical_history_condition_event
+        - medical_histories.medical_event_result
         - medical_histories.guid
         - radiology_files.radiology_file_id
         - radiology_files.file_name
@@ -118,11 +128,9 @@ indices:
         - radiology_files.md5sum
         - radiology_files.file_mapping_level
         - radiology_files.file_access
-        - radiology_files.acl
-        - radiology_files.authz
         - radiology_files.file_url
-        - radiology_files.dcf_indexd_guid
-        - radiology_files.anatomic_site
+        - radiology_files.study_source_file_url
+        - radiology_files.submitted_anatomic_site
         - radiology_files.image_modality
         - radiology_files.deidentification_method
         - radiology_files.magnetic_field_strength
@@ -152,18 +160,15 @@ indices:
         - radiology_files.spectrallySelectedSuppressionCode
         - radiology_files.mrImageReconstructionProtocolElement
         - radiology_files.complexImageComponentCode
+        - radiology_files.anatomic_site
+        - radiology_files.acl
+        - radiology_files.authz
+        - radiology_files.dcf_indexd_guid
         - radiology_files.guid
-        - radiology_files.crdc_id
         - survivals.survival_id
         - survivals.last_known_survival_status
         - survivals.first_event
         - survivals.event_free_survival_status
-        - survivals.follow_up_category
-        - survivals.follow_up_other
-        - survivals.adverse_event
-        - survivals.comorbidity
-        - survivals.comorbidity_method_of_diagnosis
-        - survivals.risk_factor
         - survivals.cause_of_death
         - survivals.guid
         - synonyms.synonym_id
@@ -179,6 +184,7 @@ indices:
         - treatments_chemotherapy.chemotherapy_agent
         - treatments_chemotherapy.chemotherapy_class
         - treatments_chemotherapy.chemotherapy_subclass
+        - treatments_chemotherapy.dose_type
         - treatments_chemotherapy.dose
         - treatments_chemotherapy.dose_unit
         - treatments_chemotherapy.dose_route
@@ -195,11 +201,12 @@ indices:
         - treatments_radiation.beam_radiation_type
         - treatments_radiation.total_radiation_dose
         - treatments_radiation.total_radiation_dose_unit
-        - treatments_radiation.anatomic_site
+        - treatments_radiation.submitted_anatomic_site
         - treatments_radiation.laterality_of_radiation_field
         - treatments_radiation.radiation_therapy_fraction
         - treatments_radiation.fraction_radiation_dose
         - treatments_radiation.fraction_radiation_dose_unit
+        - treatments_radiation.anatomic_site
         - treatments_radiation.guid
         - treatment_responses.treatment_response_id
         - treatment_responses.response
@@ -209,28 +216,59 @@ indices:
         - treatments_surgery.treatment_surgery_id
         - treatments_surgery.treatment_type
         - treatments_surgery.surgery_type
-        - treatments_surgery.anatomic_site
+        - treatments_surgery.submitted_anatomic_site
         - treatments_surgery.resection_margin_status
+        - treatments_surgery.anatomic_site
         - treatments_surgery.guid
         - samples.sample_id
-        - samples.anatomic_site
+        - samples.submitted_anatomic_site
         - samples.sample_tumor_status
         - samples.tumor_spatial_extent
         - samples.sample_description
         - samples.laterality
+        - samples.anatomic_site
+        - samples.sample_parent_type
         - samples.guid
-        - samples.crdc_id
+        - samples.clinical_measure_files.clinical_measure_file_id
+        - samples.clinical_measure_files.file_name
+        - samples.clinical_measure_files.data_category
+        - samples.clinical_measure_files.file_type
+        - samples.clinical_measure_files.file_description
+        - samples.clinical_measure_files.md5sum
+        - samples.clinical_measure_files.file_mapping_level
+        - samples.clinical_measure_files.file_access
+        - samples.clinical_measure_files.file_url
+        - samples.clinical_measure_files.study_source_file_url
+        - samples.clinical_measure_files.checksum_algorithm
+        - samples.clinical_measure_files.checksum_value
+        - samples.clinical_measure_files.acl
+        - samples.clinical_measure_files.authz
+        - samples.clinical_measure_files.dcf_indexd_guid
+        - samples.clinical_measure_files.guid
+        - samples.cytogenomic_files.cytogenomic_file_id
+        - samples.cytogenomic_files.file_name
+        - samples.cytogenomic_files.data_category
+        - samples.cytogenomic_files.file_type
+        - samples.cytogenomic_files.file_description
+        - samples.cytogenomic_files.md5sum
+        - samples.cytogenomic_files.file_mapping_level
+        - samples.cytogenomic_files.file_access
+        - samples.cytogenomic_files.file_url
+        - samples.cytogenomic_files.study_source_file_url
+        - samples.cytogenomic_files.cytogenomic_platform
+        - samples.cytogenomic_files.acl
+        - samples.cytogenomic_files.authz
+        - samples.cytogenomic_files.dcf_indexd_guid
+        - samples.cytogenomic_files.guid
         - samples.diagnoses.diagnosis_id
         - samples.diagnoses.submitted_diagnosis
-        - samples.diagnoses.diagnosis
-        - samples.diagnoses.diagnosis_category
-        - samples.diagnoses.diagnosis_classification_system
+        - samples.diagnoses.submitted_diagnosis_category
+        - samples.diagnoses.submitted_diagnosis_classification_system
         - samples.diagnoses.diagnosis_basis
-        - samples.diagnoses.diagnosis_comment
         - samples.diagnoses.disease_phase
         - samples.diagnoses.tumor_spatial_extent
         - samples.diagnoses.submitted_anatomic_site
-        - samples.diagnoses.anatomic_site
+        - samples.diagnoses.diagnosis_comment
         - samples.diagnoses.toronto_childhood_cancer_staging
         - samples.diagnoses.tumor_stage_clinical_t
         - samples.diagnoses.tumor_stage_clinical_n
@@ -240,6 +278,10 @@ indices:
         - samples.diagnoses.tumor_grade_source
         - samples.diagnoses.year_of_diagnosis
         - samples.diagnoses.laterality
+        - samples.diagnoses.diagnosis
+        - samples.diagnoses.diagnosis_category
+        - samples.diagnoses.diagnosis_classification_system
+        - samples.diagnoses.anatomic_site
         - samples.diagnoses.guid
         - samples.generic_files.generic_file_id
         - samples.generic_files.file_name
@@ -249,25 +291,27 @@ indices:
         - samples.generic_files.md5sum
         - samples.generic_files.file_mapping_level
         - samples.generic_files.file_access
+        - samples.generic_files.file_url
+        - samples.generic_files.study_source_file_url
         - samples.generic_files.acl
         - samples.generic_files.authz
-        - samples.generic_files.file_url
         - samples.generic_files.dcf_indexd_guid
         - samples.generic_files.guid
-        - samples.generic_files.crdc_id
         - samples.genetic_analyses.genetic_analysis_id
-        - samples.genetic_analyses.genomic_source_category
+        - samples.genetic_analyses.status
+        - samples.genetic_analyses.alteration_category
         - samples.genetic_analyses.reported_significance
-        - samples.genetic_analyses.reported_significance_system
-        - samples.genetic_analyses.test
-        - samples.genetic_analyses.method
-        - samples.genetic_analyses.result
+        - samples.genetic_analyses.platform
+        - samples.genetic_analyses.analysis_type
+        - samples.genetic_analyses.analysis_method
         - samples.genetic_analyses.reference_genome
         - samples.genetic_analyses.chromosome
         - samples.genetic_analyses.cytoband
         - samples.genetic_analyses.gene_symbol
+        - samples.genetic_analyses.alteration_region
+        - samples.genetic_analyses.alteration_region_number
+        - samples.genetic_analyses.alteration_location_role
         - samples.genetic_analyses.transcript
-        - samples.genetic_analyses.exon
         - samples.genetic_analyses.hgvs_coding
         - samples.genetic_analyses.hgvs_protein
         - samples.genetic_analyses.hgvs_genome
@@ -275,12 +319,9 @@ indices:
         - samples.genetic_analyses.alteration_type
         - samples.genetic_analyses.alteration_effect
         - samples.genetic_analyses.iscn
-        - samples.genetic_analyses.status
-        - samples.genetic_analyses.fusion_partner_gene
-        - samples.genetic_analyses.fusion_partner_transcript
-        - samples.genetic_analyses.fusion_partner_exon
-        - samples.genetic_analyses.translocation_partner_chromosome
-        - samples.genetic_analyses.translocation_partner_cytoband
+        - samples.genetic_analyses.zygosity
+        - samples.genetic_analyses.external_references
+        - samples.genetic_analyses.alteration_description
         - samples.genetic_analyses.guid
         - samples.laboratory_tests.laboratory_test_id
         - samples.laboratory_tests.laboratory_test_method
@@ -299,14 +340,14 @@ indices:
         - samples.methylation_array_files.md5sum
         - samples.methylation_array_files.file_mapping_level
         - samples.methylation_array_files.file_access
-        - samples.methylation_array_files.acl
-        - samples.methylation_array_files.authz
         - samples.methylation_array_files.file_url
-        - samples.methylation_array_files.dcf_indexd_guid
+        - samples.methylation_array_files.study_source_file_url
         - samples.methylation_array_files.methylation_platform
         - samples.methylation_array_files.reporter_label
+        - samples.methylation_array_files.acl
+        - samples.methylation_array_files.authz
+        - samples.methylation_array_files.dcf_indexd_guid
         - samples.methylation_array_files.guid
-        - samples.methylation_array_files.crdc_id
         - samples.pathology_files.pathology_file_id
         - samples.pathology_files.file_name
         - samples.pathology_files.data_category
@@ -315,10 +356,8 @@ indices:
         - samples.pathology_files.md5sum
         - samples.pathology_files.file_mapping_level
         - samples.pathology_files.file_access
-        - samples.pathology_files.acl
-        - samples.pathology_files.authz
         - samples.pathology_files.file_url
-        - samples.pathology_files.dcf_indexd_guid
+        - samples.pathology_files.study_source_file_url
         - samples.pathology_files.image_modality
         - samples.pathology_files.license
         - samples.pathology_files.magnification
@@ -326,8 +365,10 @@ indices:
         - samples.pathology_files.staining_method
         - samples.pathology_files.deidentification_method
         - samples.pathology_files.slim_url
+        - samples.pathology_files.acl
+        - samples.pathology_files.authz
+        - samples.pathology_files.dcf_indexd_guid
         - samples.pathology_files.guid
-        - samples.pathology_files.crdc_id
         - samples.sequencing_files.sequencing_file_id
         - samples.sequencing_files.file_name
         - samples.sequencing_files.data_category
@@ -336,20 +377,18 @@ indices:
         - samples.sequencing_files.md5sum
         - samples.sequencing_files.file_mapping_level
         - samples.sequencing_files.file_access
-        - samples.sequencing_files.acl
-        - samples.sequencing_files.authz
         - samples.sequencing_files.file_url
-        - samples.sequencing_files.dcf_indexd_guid
+        - samples.sequencing_files.study_source_file_url
         - samples.sequencing_files.library_id
         - samples.sequencing_files.library_selection
         - samples.sequencing_files.library_strategy
         - samples.sequencing_files.library_layout
         - samples.sequencing_files.library_source_material
         - samples.sequencing_files.library_source_molecule
+        - samples.sequencing_files.reference_genome_assembly
         - samples.sequencing_files.design_description
         - samples.sequencing_files.platform
         - samples.sequencing_files.instrument_model
-        - samples.sequencing_files.reference_genome_assembly
         - samples.sequencing_files.checksum_algorithm
         - samples.sequencing_files.checksum_value
         - samples.sequencing_files.custom_assembly_fasta_file_for_alignment
@@ -372,8 +411,10 @@ indices:
         - samples.sequencing_files.UMI_barcode_offset
         - samples.sequencing_files.UMI_barcode_read
         - samples.sequencing_files.UMI_barcode_size
+        - samples.sequencing_files.acl
+        - samples.sequencing_files.authz
+        - samples.sequencing_files.dcf_indexd_guid
         - samples.sequencing_files.guid
-        - samples.sequencing_files.crdc_id
         - samples.synonyms.synonym_id
         - samples.synonyms.repository_of_synonym_id
         - samples.synonyms.associated_id
@@ -381,291 +422,470 @@ indices:
         - samples.synonyms.domain_category
         - samples.synonyms.data_location
         - samples.synonyms.guid
-        - samples.cell_lines.cell_line_id
-        - samples.cell_lines.source
-        - samples.cell_lines.guid
-        - samples.cell_lines.samples.sample_id
-        - samples.cell_lines.samples.anatomic_site
-        - samples.cell_lines.samples.sample_tumor_status
-        - samples.cell_lines.samples.tumor_spatial_extent
-        - samples.cell_lines.samples.sample_description
-        - samples.cell_lines.samples.laterality
-        - samples.cell_lines.samples.guid
-        - samples.cell_lines.samples.crdc_id
-        - samples.cell_lines.samples.cytogenomic_files.cytogenomic_file_id
-        - samples.cell_lines.samples.cytogenomic_files.file_name
-        - samples.cell_lines.samples.cytogenomic_files.data_category
-        - samples.cell_lines.samples.cytogenomic_files.file_type
-        - samples.cell_lines.samples.cytogenomic_files.file_description
-        - samples.cell_lines.samples.cytogenomic_files.md5sum
-        - samples.cell_lines.samples.cytogenomic_files.file_mapping_level
-        - samples.cell_lines.samples.cytogenomic_files.file_access
-        - samples.cell_lines.samples.cytogenomic_files.acl
-        - samples.cell_lines.samples.cytogenomic_files.authz
-        - samples.cell_lines.samples.cytogenomic_files.file_url
-        - samples.cell_lines.samples.cytogenomic_files.dcf_indexd_guid
-        - samples.cell_lines.samples.cytogenomic_files.cytogenomic_platform
-        - samples.cell_lines.samples.cytogenomic_files.guid
-        - samples.cell_lines.samples.cytogenomic_files.crdc_id
-        - samples.cell_lines.samples.diagnoses.diagnosis_id
-        - samples.cell_lines.samples.diagnoses.submitted_diagnosis
-        - samples.cell_lines.samples.diagnoses.diagnosis
-        - samples.cell_lines.samples.diagnoses.diagnosis_category
-        - samples.cell_lines.samples.diagnoses.diagnosis_classification_system
-        - samples.cell_lines.samples.diagnoses.diagnosis_basis
-        - samples.cell_lines.samples.diagnoses.diagnosis_comment
-        - samples.cell_lines.samples.diagnoses.disease_phase
-        - samples.cell_lines.samples.diagnoses.tumor_spatial_extent
-        - samples.cell_lines.samples.diagnoses.submitted_anatomic_site
-        - samples.cell_lines.samples.diagnoses.anatomic_site
-        - samples.cell_lines.samples.diagnoses.toronto_childhood_cancer_staging
-        - samples.cell_lines.samples.diagnoses.tumor_stage_clinical_t
-        - samples.cell_lines.samples.diagnoses.tumor_stage_clinical_n
-        - samples.cell_lines.samples.diagnoses.tumor_stage_clinical_m
-        - samples.cell_lines.samples.diagnoses.tumor_stage_source
-        - samples.cell_lines.samples.diagnoses.tumor_grade
-        - samples.cell_lines.samples.diagnoses.tumor_grade_source
-        - samples.cell_lines.samples.diagnoses.year_of_diagnosis
-        - samples.cell_lines.samples.diagnoses.laterality
-        - samples.cell_lines.samples.diagnoses.guid
-        - samples.cell_lines.samples.methylation_array_files.methylation_array_file_id
-        - samples.cell_lines.samples.methylation_array_files.file_name
-        - samples.cell_lines.samples.methylation_array_files.data_category
-        - samples.cell_lines.samples.methylation_array_files.file_type
-        - samples.cell_lines.samples.methylation_array_files.file_description
-        - samples.cell_lines.samples.methylation_array_files.md5sum
-        - samples.cell_lines.samples.methylation_array_files.file_mapping_level
-        - samples.cell_lines.samples.methylation_array_files.file_access
-        - samples.cell_lines.samples.methylation_array_files.acl
-        - samples.cell_lines.samples.methylation_array_files.authz
-        - samples.cell_lines.samples.methylation_array_files.file_url
-        - samples.cell_lines.samples.methylation_array_files.dcf_indexd_guid
-        - samples.cell_lines.samples.methylation_array_files.methylation_platform
-        - samples.cell_lines.samples.methylation_array_files.reporter_label
-        - samples.cell_lines.samples.methylation_array_files.guid
-        - samples.cell_lines.samples.methylation_array_files.crdc_id
-        - samples.cell_lines.samples.sequencing_files.sequencing_file_id
-        - samples.cell_lines.samples.sequencing_files.file_name
-        - samples.cell_lines.samples.sequencing_files.data_category
-        - samples.cell_lines.samples.sequencing_files.file_type
-        - samples.cell_lines.samples.sequencing_files.file_description
-        - samples.cell_lines.samples.sequencing_files.md5sum
-        - samples.cell_lines.samples.sequencing_files.file_mapping_level
-        - samples.cell_lines.samples.sequencing_files.file_access
-        - samples.cell_lines.samples.sequencing_files.acl
-        - samples.cell_lines.samples.sequencing_files.authz
-        - samples.cell_lines.samples.sequencing_files.file_url
-        - samples.cell_lines.samples.sequencing_files.dcf_indexd_guid
-        - samples.cell_lines.samples.sequencing_files.library_id
-        - samples.cell_lines.samples.sequencing_files.library_selection
-        - samples.cell_lines.samples.sequencing_files.library_strategy
-        - samples.cell_lines.samples.sequencing_files.library_layout
-        - samples.cell_lines.samples.sequencing_files.library_source_material
-        - samples.cell_lines.samples.sequencing_files.library_source_molecule
-        - samples.cell_lines.samples.sequencing_files.design_description
-        - samples.cell_lines.samples.sequencing_files.platform
-        - samples.cell_lines.samples.sequencing_files.instrument_model
-        - samples.cell_lines.samples.sequencing_files.reference_genome_assembly
-        - samples.cell_lines.samples.sequencing_files.checksum_algorithm
-        - samples.cell_lines.samples.sequencing_files.checksum_value
-        - samples.cell_lines.samples.sequencing_files.custom_assembly_fasta_file_for_alignment
-        - samples.cell_lines.samples.sequencing_files.sequence_alignment_software
-        - samples.cell_lines.samples.sequencing_files.cDNA_read
-        - samples.cell_lines.samples.sequencing_files.cDNA_read_size
-        - samples.cell_lines.samples.sequencing_files.cDNA_read_offset
-        - samples.cell_lines.samples.sequencing_files.cell_barcode_offset
-        - samples.cell_lines.samples.sequencing_files.cell_barcode_read
-        - samples.cell_lines.samples.sequencing_files.cell_barcode_size
-        - samples.cell_lines.samples.sequencing_files.single_cell_entity
-        - samples.cell_lines.samples.sequencing_files.dissociation_method
-        - samples.cell_lines.samples.sequencing_files.end_bias
-        - samples.cell_lines.samples.sequencing_files.total_number_of_input_cells
-        - samples.cell_lines.samples.sequencing_files.library_construction_method
-        - samples.cell_lines.samples.sequencing_files.library_strand
-        - samples.cell_lines.samples.sequencing_files.protocols_link
-        - samples.cell_lines.samples.sequencing_files.reverse_transcription_primer
-        - samples.cell_lines.samples.sequencing_files.spike_in
-        - samples.cell_lines.samples.sequencing_files.UMI_barcode_offset
-        - samples.cell_lines.samples.sequencing_files.UMI_barcode_read
-        - samples.cell_lines.samples.sequencing_files.UMI_barcode_size
-        - samples.cell_lines.samples.sequencing_files.guid
-        - samples.cell_lines.samples.sequencing_files.crdc_id
-        - samples.pdxes.pdx_id
-        - samples.pdxes.model_id
-        - samples.pdxes.mouse_strain
-        - samples.pdxes.sample_type_for_implantation
-        - samples.pdxes.implantation_type
-        - samples.pdxes.implantation_site
-        - samples.pdxes.tumor_confirmed_not_to_be_mus_or_ebv_origin
-        - samples.pdxes.is_tumor_from_untreated_patient
-        - samples.pdxes.passage_number
-        - samples.pdxes.passages_tested
-        - samples.pdxes.validation_technique
-        - samples.pdxes.guid
-        - samples.pdxes.samples.sample_id
-        - samples.pdxes.samples.anatomic_site
-        - samples.pdxes.samples.sample_tumor_status
-        - samples.pdxes.samples.tumor_spatial_extent
-        - samples.pdxes.samples.sample_description
-        - samples.pdxes.samples.laterality
-        - samples.pdxes.samples.guid
-        - samples.pdxes.samples.crdc_id
-        - samples.pdxes.samples.cytogenomic_files.cytogenomic_file_id
-        - samples.pdxes.samples.cytogenomic_files.file_name
-        - samples.pdxes.samples.cytogenomic_files.data_category
-        - samples.pdxes.samples.cytogenomic_files.file_type
-        - samples.pdxes.samples.cytogenomic_files.file_description
-        - samples.pdxes.samples.cytogenomic_files.md5sum
-        - samples.pdxes.samples.cytogenomic_files.file_mapping_level
-        - samples.pdxes.samples.cytogenomic_files.file_access
-        - samples.pdxes.samples.cytogenomic_files.acl
-        - samples.pdxes.samples.cytogenomic_files.authz
-        - samples.pdxes.samples.cytogenomic_files.file_url
-        - samples.pdxes.samples.cytogenomic_files.dcf_indexd_guid
-        - samples.pdxes.samples.cytogenomic_files.cytogenomic_platform
-        - samples.pdxes.samples.cytogenomic_files.guid
-        - samples.pdxes.samples.cytogenomic_files.crdc_id
-        - samples.pdxes.samples.diagnoses.diagnosis_id
-        - samples.pdxes.samples.diagnoses.submitted_diagnosis
-        - samples.pdxes.samples.diagnoses.diagnosis
-        - samples.pdxes.samples.diagnoses.diagnosis_category
-        - samples.pdxes.samples.diagnoses.diagnosis_classification_system
-        - samples.pdxes.samples.diagnoses.diagnosis_basis
-        - samples.pdxes.samples.diagnoses.diagnosis_comment
-        - samples.pdxes.samples.diagnoses.disease_phase
-        - samples.pdxes.samples.diagnoses.tumor_spatial_extent
-        - samples.pdxes.samples.diagnoses.submitted_anatomic_site
-        - samples.pdxes.samples.diagnoses.anatomic_site
-        - samples.pdxes.samples.diagnoses.toronto_childhood_cancer_staging
-        - samples.pdxes.samples.diagnoses.tumor_stage_clinical_t
-        - samples.pdxes.samples.diagnoses.tumor_stage_clinical_n
-        - samples.pdxes.samples.diagnoses.tumor_stage_clinical_m
-        - samples.pdxes.samples.diagnoses.tumor_stage_source
-        - samples.pdxes.samples.diagnoses.tumor_grade
-        - samples.pdxes.samples.diagnoses.tumor_grade_source
-        - samples.pdxes.samples.diagnoses.year_of_diagnosis
-        - samples.pdxes.samples.diagnoses.laterality
-        - samples.pdxes.samples.diagnoses.guid
-        - samples.pdxes.samples.methylation_array_files.methylation_array_file_id
-        - samples.pdxes.samples.methylation_array_files.file_name
-        - samples.pdxes.samples.methylation_array_files.data_category
-        - samples.pdxes.samples.methylation_array_files.file_type
-        - samples.pdxes.samples.methylation_array_files.file_description
-        - samples.pdxes.samples.methylation_array_files.md5sum
-        - samples.pdxes.samples.methylation_array_files.file_mapping_level
-        - samples.pdxes.samples.methylation_array_files.file_access
-        - samples.pdxes.samples.methylation_array_files.acl
-        - samples.pdxes.samples.methylation_array_files.authz
-        - samples.pdxes.samples.methylation_array_files.file_url
-        - samples.pdxes.samples.methylation_array_files.dcf_indexd_guid
-        - samples.pdxes.samples.methylation_array_files.methylation_platform
-        - samples.pdxes.samples.methylation_array_files.reporter_label
-        - samples.pdxes.samples.methylation_array_files.guid
-        - samples.pdxes.samples.methylation_array_files.crdc_id
-        - samples.pdxes.samples.pathology_files.pathology_file_id
-        - samples.pdxes.samples.pathology_files.file_name
-        - samples.pdxes.samples.pathology_files.data_category
-        - samples.pdxes.samples.pathology_files.file_type
-        - samples.pdxes.samples.pathology_files.file_description
-        - samples.pdxes.samples.pathology_files.md5sum
-        - samples.pdxes.samples.pathology_files.file_mapping_level
-        - samples.pdxes.samples.pathology_files.file_access
-        - samples.pdxes.samples.pathology_files.acl
-        - samples.pdxes.samples.pathology_files.authz
-        - samples.pdxes.samples.pathology_files.file_url
-        - samples.pdxes.samples.pathology_files.dcf_indexd_guid
-        - samples.pdxes.samples.pathology_files.image_modality
-        - samples.pdxes.samples.pathology_files.license
-        - samples.pdxes.samples.pathology_files.magnification
-        - samples.pdxes.samples.pathology_files.fixation_embedding_method
-        - samples.pdxes.samples.pathology_files.staining_method
-        - samples.pdxes.samples.pathology_files.deidentification_method
-        - samples.pdxes.samples.pathology_files.slim_url
-        - samples.pdxes.samples.pathology_files.guid
-        - samples.pdxes.samples.pathology_files.crdc_id
-        - samples.pdxes.samples.sequencing_files.sequencing_file_id
-        - samples.pdxes.samples.sequencing_files.file_name
-        - samples.pdxes.samples.sequencing_files.data_category
-        - samples.pdxes.samples.sequencing_files.file_type
-        - samples.pdxes.samples.sequencing_files.file_description
-        - samples.pdxes.samples.sequencing_files.md5sum
-        - samples.pdxes.samples.sequencing_files.file_mapping_level
-        - samples.pdxes.samples.sequencing_files.file_access
-        - samples.pdxes.samples.sequencing_files.acl
-        - samples.pdxes.samples.sequencing_files.authz
-        - samples.pdxes.samples.sequencing_files.file_url
-        - samples.pdxes.samples.sequencing_files.dcf_indexd_guid
-        - samples.pdxes.samples.sequencing_files.library_id
-        - samples.pdxes.samples.sequencing_files.library_selection
-        - samples.pdxes.samples.sequencing_files.library_strategy
-        - samples.pdxes.samples.sequencing_files.library_layout
-        - samples.pdxes.samples.sequencing_files.library_source_material
-        - samples.pdxes.samples.sequencing_files.library_source_molecule
-        - samples.pdxes.samples.sequencing_files.design_description
-        - samples.pdxes.samples.sequencing_files.platform
-        - samples.pdxes.samples.sequencing_files.instrument_model
-        - samples.pdxes.samples.sequencing_files.reference_genome_assembly
-        - samples.pdxes.samples.sequencing_files.checksum_algorithm
-        - samples.pdxes.samples.sequencing_files.checksum_value
-        - samples.pdxes.samples.sequencing_files.custom_assembly_fasta_file_for_alignment
-        - samples.pdxes.samples.sequencing_files.sequence_alignment_software
-        - samples.pdxes.samples.sequencing_files.cDNA_read
-        - samples.pdxes.samples.sequencing_files.cDNA_read_size
-        - samples.pdxes.samples.sequencing_files.cDNA_read_offset
-        - samples.pdxes.samples.sequencing_files.cell_barcode_offset
-        - samples.pdxes.samples.sequencing_files.cell_barcode_read
-        - samples.pdxes.samples.sequencing_files.cell_barcode_size
-        - samples.pdxes.samples.sequencing_files.single_cell_entity
-        - samples.pdxes.samples.sequencing_files.dissociation_method
-        - samples.pdxes.samples.sequencing_files.end_bias
-        - samples.pdxes.samples.sequencing_files.total_number_of_input_cells
-        - samples.pdxes.samples.sequencing_files.library_construction_method
-        - samples.pdxes.samples.sequencing_files.library_strand
-        - samples.pdxes.samples.sequencing_files.protocols_link
-        - samples.pdxes.samples.sequencing_files.reverse_transcription_primer
-        - samples.pdxes.samples.sequencing_files.spike_in
-        - samples.pdxes.samples.sequencing_files.UMI_barcode_offset
-        - samples.pdxes.samples.sequencing_files.UMI_barcode_read
-        - samples.pdxes.samples.sequencing_files.UMI_barcode_size
-        - samples.pdxes.samples.sequencing_files.guid
-        - samples.pdxes.samples.sequencing_files.crdc_id
+        - cell_lines.cell_line_id
+        - cell_lines.source
+        - cell_lines.guid
+        - cell_lines.samples.sample_id
+        - cell_lines.samples.submitted_anatomic_site
+        - cell_lines.samples.sample_tumor_status
+        - cell_lines.samples.tumor_spatial_extent
+        - cell_lines.samples.sample_description
+        - cell_lines.samples.laterality
+        - cell_lines.samples.anatomic_site
+        - cell_lines.samples.sample_parent_type
+        - cell_lines.samples.guid
+        - cell_lines.samples.clinical_measure_files.clinical_measure_file_id
+        - cell_lines.samples.clinical_measure_files.file_name
+        - cell_lines.samples.clinical_measure_files.data_category
+        - cell_lines.samples.clinical_measure_files.file_type
+        - cell_lines.samples.clinical_measure_files.file_description
+        - cell_lines.samples.clinical_measure_files.md5sum
+        - cell_lines.samples.clinical_measure_files.file_mapping_level
+        - cell_lines.samples.clinical_measure_files.file_access
+        - cell_lines.samples.clinical_measure_files.file_url
+        - cell_lines.samples.clinical_measure_files.study_source_file_url
+        - cell_lines.samples.clinical_measure_files.checksum_algorithm
+        - cell_lines.samples.clinical_measure_files.checksum_value
+        - cell_lines.samples.clinical_measure_files.acl
+        - cell_lines.samples.clinical_measure_files.authz
+        - cell_lines.samples.clinical_measure_files.dcf_indexd_guid
+        - cell_lines.samples.clinical_measure_files.guid
+        - cell_lines.samples.cytogenomic_files.cytogenomic_file_id
+        - cell_lines.samples.cytogenomic_files.file_name
+        - cell_lines.samples.cytogenomic_files.data_category
+        - cell_lines.samples.cytogenomic_files.file_type
+        - cell_lines.samples.cytogenomic_files.file_description
+        - cell_lines.samples.cytogenomic_files.md5sum
+        - cell_lines.samples.cytogenomic_files.file_mapping_level
+        - cell_lines.samples.cytogenomic_files.file_access
+        - cell_lines.samples.cytogenomic_files.file_url
+        - cell_lines.samples.cytogenomic_files.study_source_file_url
+        - cell_lines.samples.cytogenomic_files.cytogenomic_platform
+        - cell_lines.samples.cytogenomic_files.acl
+        - cell_lines.samples.cytogenomic_files.authz
+        - cell_lines.samples.cytogenomic_files.dcf_indexd_guid
+        - cell_lines.samples.cytogenomic_files.guid
+        - cell_lines.samples.diagnoses.diagnosis_id
+        - cell_lines.samples.diagnoses.submitted_diagnosis
+        - cell_lines.samples.diagnoses.submitted_diagnosis_category
+        - cell_lines.samples.diagnoses.submitted_diagnosis_classification_system
+        - cell_lines.samples.diagnoses.diagnosis_basis
+        - cell_lines.samples.diagnoses.disease_phase
+        - cell_lines.samples.diagnoses.tumor_spatial_extent
+        - cell_lines.samples.diagnoses.submitted_anatomic_site
+        - cell_lines.samples.diagnoses.diagnosis_comment
+        - cell_lines.samples.diagnoses.toronto_childhood_cancer_staging
+        - cell_lines.samples.diagnoses.tumor_stage_clinical_t
+        - cell_lines.samples.diagnoses.tumor_stage_clinical_n
+        - cell_lines.samples.diagnoses.tumor_stage_clinical_m
+        - cell_lines.samples.diagnoses.tumor_stage_source
+        - cell_lines.samples.diagnoses.tumor_grade
+        - cell_lines.samples.diagnoses.tumor_grade_source
+        - cell_lines.samples.diagnoses.year_of_diagnosis
+        - cell_lines.samples.diagnoses.laterality
+        - cell_lines.samples.diagnoses.diagnosis
+        - cell_lines.samples.diagnoses.diagnosis_category
+        - cell_lines.samples.diagnoses.diagnosis_classification_system
+        - cell_lines.samples.diagnoses.anatomic_site
+        - cell_lines.samples.diagnoses.guid
+        - cell_lines.samples.generic_files.generic_file_id
+        - cell_lines.samples.generic_files.file_name
+        - cell_lines.samples.generic_files.data_category
+        - cell_lines.samples.generic_files.file_type
+        - cell_lines.samples.generic_files.file_description
+        - cell_lines.samples.generic_files.md5sum
+        - cell_lines.samples.generic_files.file_mapping_level
+        - cell_lines.samples.generic_files.file_access
+        - cell_lines.samples.generic_files.file_url
+        - cell_lines.samples.generic_files.study_source_file_url
+        - cell_lines.samples.generic_files.acl
+        - cell_lines.samples.generic_files.authz
+        - cell_lines.samples.generic_files.dcf_indexd_guid
+        - cell_lines.samples.generic_files.guid
+        - cell_lines.samples.genetic_analyses.genetic_analysis_id
+        - cell_lines.samples.genetic_analyses.status
+        - cell_lines.samples.genetic_analyses.alteration_category
+        - cell_lines.samples.genetic_analyses.reported_significance
+        - cell_lines.samples.genetic_analyses.platform
+        - cell_lines.samples.genetic_analyses.analysis_type
+        - cell_lines.samples.genetic_analyses.analysis_method
+        - cell_lines.samples.genetic_analyses.reference_genome
+        - cell_lines.samples.genetic_analyses.chromosome
+        - cell_lines.samples.genetic_analyses.cytoband
+        - cell_lines.samples.genetic_analyses.gene_symbol
+        - cell_lines.samples.genetic_analyses.alteration_region
+        - cell_lines.samples.genetic_analyses.alteration_region_number
+        - cell_lines.samples.genetic_analyses.alteration_location_role
+        - cell_lines.samples.genetic_analyses.transcript
+        - cell_lines.samples.genetic_analyses.hgvs_coding
+        - cell_lines.samples.genetic_analyses.hgvs_protein
+        - cell_lines.samples.genetic_analyses.hgvs_genome
+        - cell_lines.samples.genetic_analyses.alteration
+        - cell_lines.samples.genetic_analyses.alteration_type
+        - cell_lines.samples.genetic_analyses.alteration_effect
+        - cell_lines.samples.genetic_analyses.iscn
+        - cell_lines.samples.genetic_analyses.zygosity
+        - cell_lines.samples.genetic_analyses.external_references
+        - cell_lines.samples.genetic_analyses.alteration_description
+        - cell_lines.samples.genetic_analyses.guid
+        - cell_lines.samples.laboratory_tests.laboratory_test_id
+        - cell_lines.samples.laboratory_tests.laboratory_test_method
+        - cell_lines.samples.laboratory_tests.laboratory_test_name
+        - cell_lines.samples.laboratory_tests.specimen
+        - cell_lines.samples.laboratory_tests.test_result_text
+        - cell_lines.samples.laboratory_tests.test_result_modifier
+        - cell_lines.samples.laboratory_tests.test_result_numeric
+        - cell_lines.samples.laboratory_tests.test_result_unit
+        - cell_lines.samples.laboratory_tests.guid
+        - cell_lines.samples.methylation_array_files.methylation_array_file_id
+        - cell_lines.samples.methylation_array_files.file_name
+        - cell_lines.samples.methylation_array_files.data_category
+        - cell_lines.samples.methylation_array_files.file_type
+        - cell_lines.samples.methylation_array_files.file_description
+        - cell_lines.samples.methylation_array_files.md5sum
+        - cell_lines.samples.methylation_array_files.file_mapping_level
+        - cell_lines.samples.methylation_array_files.file_access
+        - cell_lines.samples.methylation_array_files.file_url
+        - cell_lines.samples.methylation_array_files.study_source_file_url
+        - cell_lines.samples.methylation_array_files.methylation_platform
+        - cell_lines.samples.methylation_array_files.reporter_label
+        - cell_lines.samples.methylation_array_files.acl
+        - cell_lines.samples.methylation_array_files.authz
+        - cell_lines.samples.methylation_array_files.dcf_indexd_guid
+        - cell_lines.samples.methylation_array_files.guid
+        - cell_lines.samples.pathology_files.pathology_file_id
+        - cell_lines.samples.pathology_files.file_name
+        - cell_lines.samples.pathology_files.data_category
+        - cell_lines.samples.pathology_files.file_type
+        - cell_lines.samples.pathology_files.file_description
+        - cell_lines.samples.pathology_files.md5sum
+        - cell_lines.samples.pathology_files.file_mapping_level
+        - cell_lines.samples.pathology_files.file_access
+        - cell_lines.samples.pathology_files.file_url
+        - cell_lines.samples.pathology_files.study_source_file_url
+        - cell_lines.samples.pathology_files.image_modality
+        - cell_lines.samples.pathology_files.license
+        - cell_lines.samples.pathology_files.magnification
+        - cell_lines.samples.pathology_files.fixation_embedding_method
+        - cell_lines.samples.pathology_files.staining_method
+        - cell_lines.samples.pathology_files.deidentification_method
+        - cell_lines.samples.pathology_files.slim_url
+        - cell_lines.samples.pathology_files.acl
+        - cell_lines.samples.pathology_files.authz
+        - cell_lines.samples.pathology_files.dcf_indexd_guid
+        - cell_lines.samples.pathology_files.guid
+        - cell_lines.samples.sequencing_files.sequencing_file_id
+        - cell_lines.samples.sequencing_files.file_name
+        - cell_lines.samples.sequencing_files.data_category
+        - cell_lines.samples.sequencing_files.file_type
+        - cell_lines.samples.sequencing_files.file_description
+        - cell_lines.samples.sequencing_files.md5sum
+        - cell_lines.samples.sequencing_files.file_mapping_level
+        - cell_lines.samples.sequencing_files.file_access
+        - cell_lines.samples.sequencing_files.file_url
+        - cell_lines.samples.sequencing_files.study_source_file_url
+        - cell_lines.samples.sequencing_files.library_id
+        - cell_lines.samples.sequencing_files.library_selection
+        - cell_lines.samples.sequencing_files.library_strategy
+        - cell_lines.samples.sequencing_files.library_layout
+        - cell_lines.samples.sequencing_files.library_source_material
+        - cell_lines.samples.sequencing_files.library_source_molecule
+        - cell_lines.samples.sequencing_files.reference_genome_assembly
+        - cell_lines.samples.sequencing_files.design_description
+        - cell_lines.samples.sequencing_files.platform
+        - cell_lines.samples.sequencing_files.instrument_model
+        - cell_lines.samples.sequencing_files.checksum_algorithm
+        - cell_lines.samples.sequencing_files.checksum_value
+        - cell_lines.samples.sequencing_files.custom_assembly_fasta_file_for_alignment
+        - cell_lines.samples.sequencing_files.sequence_alignment_software
+        - cell_lines.samples.sequencing_files.cDNA_read
+        - cell_lines.samples.sequencing_files.cDNA_read_size
+        - cell_lines.samples.sequencing_files.cDNA_read_offset
+        - cell_lines.samples.sequencing_files.cell_barcode_offset
+        - cell_lines.samples.sequencing_files.cell_barcode_read
+        - cell_lines.samples.sequencing_files.cell_barcode_size
+        - cell_lines.samples.sequencing_files.single_cell_entity
+        - cell_lines.samples.sequencing_files.dissociation_method
+        - cell_lines.samples.sequencing_files.end_bias
+        - cell_lines.samples.sequencing_files.total_number_of_input_cells
+        - cell_lines.samples.sequencing_files.library_construction_method
+        - cell_lines.samples.sequencing_files.library_strand
+        - cell_lines.samples.sequencing_files.protocols_link
+        - cell_lines.samples.sequencing_files.reverse_transcription_primer
+        - cell_lines.samples.sequencing_files.spike_in
+        - cell_lines.samples.sequencing_files.UMI_barcode_offset
+        - cell_lines.samples.sequencing_files.UMI_barcode_read
+        - cell_lines.samples.sequencing_files.UMI_barcode_size
+        - cell_lines.samples.sequencing_files.acl
+        - cell_lines.samples.sequencing_files.authz
+        - cell_lines.samples.sequencing_files.dcf_indexd_guid
+        - cell_lines.samples.sequencing_files.guid
+        - cell_lines.samples.synonyms.synonym_id
+        - cell_lines.samples.synonyms.repository_of_synonym_id
+        - cell_lines.samples.synonyms.associated_id
+        - cell_lines.samples.synonyms.domain_description
+        - cell_lines.samples.synonyms.domain_category
+        - cell_lines.samples.synonyms.data_location
+        - cell_lines.samples.synonyms.guid
+        - pdxes.pdx_id
+        - pdxes.model_id
+        - pdxes.mouse_strain
+        - pdxes.sample_type_for_implantation
+        - pdxes.implantation_type
+        - pdxes.implantation_site
+        - pdxes.tumor_confirmed_not_to_be_mus_or_ebv_origin
+        - pdxes.is_tumor_from_untreated_patient
+        - pdxes.passage_number
+        - pdxes.passages_tested
+        - pdxes.validation_technique
+        - pdxes.guid
+        - pdxes.samples.sample_id
+        - pdxes.samples.submitted_anatomic_site
+        - pdxes.samples.sample_tumor_status
+        - pdxes.samples.tumor_spatial_extent
+        - pdxes.samples.sample_description
+        - pdxes.samples.laterality
+        - pdxes.samples.anatomic_site
+        - pdxes.samples.sample_parent_type
+        - pdxes.samples.guid
+        - pdxes.samples.clinical_measure_files.clinical_measure_file_id
+        - pdxes.samples.clinical_measure_files.file_name
+        - pdxes.samples.clinical_measure_files.data_category
+        - pdxes.samples.clinical_measure_files.file_type
+        - pdxes.samples.clinical_measure_files.file_description
+        - pdxes.samples.clinical_measure_files.md5sum
+        - pdxes.samples.clinical_measure_files.file_mapping_level
+        - pdxes.samples.clinical_measure_files.file_access
+        - pdxes.samples.clinical_measure_files.file_url
+        - pdxes.samples.clinical_measure_files.study_source_file_url
+        - pdxes.samples.clinical_measure_files.checksum_algorithm
+        - pdxes.samples.clinical_measure_files.checksum_value
+        - pdxes.samples.clinical_measure_files.acl
+        - pdxes.samples.clinical_measure_files.authz
+        - pdxes.samples.clinical_measure_files.dcf_indexd_guid
+        - pdxes.samples.clinical_measure_files.guid
+        - pdxes.samples.cytogenomic_files.cytogenomic_file_id
+        - pdxes.samples.cytogenomic_files.file_name
+        - pdxes.samples.cytogenomic_files.data_category
+        - pdxes.samples.cytogenomic_files.file_type
+        - pdxes.samples.cytogenomic_files.file_description
+        - pdxes.samples.cytogenomic_files.md5sum
+        - pdxes.samples.cytogenomic_files.file_mapping_level
+        - pdxes.samples.cytogenomic_files.file_access
+        - pdxes.samples.cytogenomic_files.file_url
+        - pdxes.samples.cytogenomic_files.study_source_file_url
+        - pdxes.samples.cytogenomic_files.cytogenomic_platform
+        - pdxes.samples.cytogenomic_files.acl
+        - pdxes.samples.cytogenomic_files.authz
+        - pdxes.samples.cytogenomic_files.dcf_indexd_guid
+        - pdxes.samples.cytogenomic_files.guid
+        - pdxes.samples.diagnoses.diagnosis_id
+        - pdxes.samples.diagnoses.submitted_diagnosis
+        - pdxes.samples.diagnoses.submitted_diagnosis_category
+        - pdxes.samples.diagnoses.submitted_diagnosis_classification_system
+        - pdxes.samples.diagnoses.diagnosis_basis
+        - pdxes.samples.diagnoses.disease_phase
+        - pdxes.samples.diagnoses.tumor_spatial_extent
+        - pdxes.samples.diagnoses.submitted_anatomic_site
+        - pdxes.samples.diagnoses.diagnosis_comment
+        - pdxes.samples.diagnoses.toronto_childhood_cancer_staging
+        - pdxes.samples.diagnoses.tumor_stage_clinical_t
+        - pdxes.samples.diagnoses.tumor_stage_clinical_n
+        - pdxes.samples.diagnoses.tumor_stage_clinical_m
+        - pdxes.samples.diagnoses.tumor_stage_source
+        - pdxes.samples.diagnoses.tumor_grade
+        - pdxes.samples.diagnoses.tumor_grade_source
+        - pdxes.samples.diagnoses.year_of_diagnosis
+        - pdxes.samples.diagnoses.laterality
+        - pdxes.samples.diagnoses.diagnosis
+        - pdxes.samples.diagnoses.diagnosis_category
+        - pdxes.samples.diagnoses.diagnosis_classification_system
+        - pdxes.samples.diagnoses.anatomic_site
+        - pdxes.samples.diagnoses.guid
+        - pdxes.samples.generic_files.generic_file_id
+        - pdxes.samples.generic_files.file_name
+        - pdxes.samples.generic_files.data_category
+        - pdxes.samples.generic_files.file_type
+        - pdxes.samples.generic_files.file_description
+        - pdxes.samples.generic_files.md5sum
+        - pdxes.samples.generic_files.file_mapping_level
+        - pdxes.samples.generic_files.file_access
+        - pdxes.samples.generic_files.file_url
+        - pdxes.samples.generic_files.study_source_file_url
+        - pdxes.samples.generic_files.acl
+        - pdxes.samples.generic_files.authz
+        - pdxes.samples.generic_files.dcf_indexd_guid
+        - pdxes.samples.generic_files.guid
+        - pdxes.samples.genetic_analyses.genetic_analysis_id
+        - pdxes.samples.genetic_analyses.status
+        - pdxes.samples.genetic_analyses.alteration_category
+        - pdxes.samples.genetic_analyses.reported_significance
+        - pdxes.samples.genetic_analyses.platform
+        - pdxes.samples.genetic_analyses.analysis_type
+        - pdxes.samples.genetic_analyses.analysis_method
+        - pdxes.samples.genetic_analyses.reference_genome
+        - pdxes.samples.genetic_analyses.chromosome
+        - pdxes.samples.genetic_analyses.cytoband
+        - pdxes.samples.genetic_analyses.gene_symbol
+        - pdxes.samples.genetic_analyses.alteration_region
+        - pdxes.samples.genetic_analyses.alteration_region_number
+        - pdxes.samples.genetic_analyses.alteration_location_role
+        - pdxes.samples.genetic_analyses.transcript
+        - pdxes.samples.genetic_analyses.hgvs_coding
+        - pdxes.samples.genetic_analyses.hgvs_protein
+        - pdxes.samples.genetic_analyses.hgvs_genome
+        - pdxes.samples.genetic_analyses.alteration
+        - pdxes.samples.genetic_analyses.alteration_type
+        - pdxes.samples.genetic_analyses.alteration_effect
+        - pdxes.samples.genetic_analyses.iscn
+        - pdxes.samples.genetic_analyses.zygosity
+        - pdxes.samples.genetic_analyses.external_references
+        - pdxes.samples.genetic_analyses.alteration_description
+        - pdxes.samples.genetic_analyses.guid
+        - pdxes.samples.laboratory_tests.laboratory_test_id
+        - pdxes.samples.laboratory_tests.laboratory_test_method
+        - pdxes.samples.laboratory_tests.laboratory_test_name
+        - pdxes.samples.laboratory_tests.specimen
+        - pdxes.samples.laboratory_tests.test_result_text
+        - pdxes.samples.laboratory_tests.test_result_modifier
+        - pdxes.samples.laboratory_tests.test_result_numeric
+        - pdxes.samples.laboratory_tests.test_result_unit
+        - pdxes.samples.laboratory_tests.guid
+        - pdxes.samples.methylation_array_files.methylation_array_file_id
+        - pdxes.samples.methylation_array_files.file_name
+        - pdxes.samples.methylation_array_files.data_category
+        - pdxes.samples.methylation_array_files.file_type
+        - pdxes.samples.methylation_array_files.file_description
+        - pdxes.samples.methylation_array_files.md5sum
+        - pdxes.samples.methylation_array_files.file_mapping_level
+        - pdxes.samples.methylation_array_files.file_access
+        - pdxes.samples.methylation_array_files.file_url
+        - pdxes.samples.methylation_array_files.study_source_file_url
+        - pdxes.samples.methylation_array_files.methylation_platform
+        - pdxes.samples.methylation_array_files.reporter_label
+        - pdxes.samples.methylation_array_files.acl
+        - pdxes.samples.methylation_array_files.authz
+        - pdxes.samples.methylation_array_files.dcf_indexd_guid
+        - pdxes.samples.methylation_array_files.guid
+        - pdxes.samples.pathology_files.pathology_file_id
+        - pdxes.samples.pathology_files.file_name
+        - pdxes.samples.pathology_files.data_category
+        - pdxes.samples.pathology_files.file_type
+        - pdxes.samples.pathology_files.file_description
+        - pdxes.samples.pathology_files.md5sum
+        - pdxes.samples.pathology_files.file_mapping_level
+        - pdxes.samples.pathology_files.file_access
+        - pdxes.samples.pathology_files.file_url
+        - pdxes.samples.pathology_files.study_source_file_url
+        - pdxes.samples.pathology_files.image_modality
+        - pdxes.samples.pathology_files.license
+        - pdxes.samples.pathology_files.magnification
+        - pdxes.samples.pathology_files.fixation_embedding_method
+        - pdxes.samples.pathology_files.staining_method
+        - pdxes.samples.pathology_files.deidentification_method
+        - pdxes.samples.pathology_files.slim_url
+        - pdxes.samples.pathology_files.acl
+        - pdxes.samples.pathology_files.authz
+        - pdxes.samples.pathology_files.dcf_indexd_guid
+        - pdxes.samples.pathology_files.guid
+        - pdxes.samples.sequencing_files.sequencing_file_id
+        - pdxes.samples.sequencing_files.file_name
+        - pdxes.samples.sequencing_files.data_category
+        - pdxes.samples.sequencing_files.file_type
+        - pdxes.samples.sequencing_files.file_description
+        - pdxes.samples.sequencing_files.md5sum
+        - pdxes.samples.sequencing_files.file_mapping_level
+        - pdxes.samples.sequencing_files.file_access
+        - pdxes.samples.sequencing_files.file_url
+        - pdxes.samples.sequencing_files.study_source_file_url
+        - pdxes.samples.sequencing_files.library_id
+        - pdxes.samples.sequencing_files.library_selection
+        - pdxes.samples.sequencing_files.library_strategy
+        - pdxes.samples.sequencing_files.library_layout
+        - pdxes.samples.sequencing_files.library_source_material
+        - pdxes.samples.sequencing_files.library_source_molecule
+        - pdxes.samples.sequencing_files.reference_genome_assembly
+        - pdxes.samples.sequencing_files.design_description
+        - pdxes.samples.sequencing_files.platform
+        - pdxes.samples.sequencing_files.instrument_model
+        - pdxes.samples.sequencing_files.checksum_algorithm
+        - pdxes.samples.sequencing_files.checksum_value
+        - pdxes.samples.sequencing_files.custom_assembly_fasta_file_for_alignment
+        - pdxes.samples.sequencing_files.sequence_alignment_software
+        - pdxes.samples.sequencing_files.cDNA_read
+        - pdxes.samples.sequencing_files.cDNA_read_size
+        - pdxes.samples.sequencing_files.cDNA_read_offset
+        - pdxes.samples.sequencing_files.cell_barcode_offset
+        - pdxes.samples.sequencing_files.cell_barcode_read
+        - pdxes.samples.sequencing_files.cell_barcode_size
+        - pdxes.samples.sequencing_files.single_cell_entity
+        - pdxes.samples.sequencing_files.dissociation_method
+        - pdxes.samples.sequencing_files.end_bias
+        - pdxes.samples.sequencing_files.total_number_of_input_cells
+        - pdxes.samples.sequencing_files.library_construction_method
+        - pdxes.samples.sequencing_files.library_strand
+        - pdxes.samples.sequencing_files.protocols_link
+        - pdxes.samples.sequencing_files.reverse_transcription_primer
+        - pdxes.samples.sequencing_files.spike_in
+        - pdxes.samples.sequencing_files.UMI_barcode_offset
+        - pdxes.samples.sequencing_files.UMI_barcode_read
+        - pdxes.samples.sequencing_files.UMI_barcode_size
+        - pdxes.samples.sequencing_files.acl
+        - pdxes.samples.sequencing_files.authz
+        - pdxes.samples.sequencing_files.dcf_indexd_guid
+        - pdxes.samples.sequencing_files.guid
+        - pdxes.samples.synonyms.synonym_id
+        - pdxes.samples.synonyms.repository_of_synonym_id
+        - pdxes.samples.synonyms.associated_id
+        - pdxes.samples.synonyms.domain_description
+        - pdxes.samples.synonyms.domain_category
+        - pdxes.samples.synonyms.data_location
+        - pdxes.samples.synonyms.guid
       integer:
         - exposures.cigarettes_per_day
         - exposures.tobacco_smoking_onset_year
         - exposures.tobacco_smoking_quit_year
       long:
         - clinical_measure_files.file_size
+        - generic_files.file_size
         - radiology_files.file_size
+        - samples.clinical_measure_files.file_size
+        - samples.cytogenomic_files.file_size
         - samples.generic_files.file_size
         - samples.methylation_array_files.file_size
         - samples.pathology_files.file_size
         - samples.sequencing_files.file_size
-        - samples.cell_lines.samples.cytogenomic_files.file_size
-        - samples.cell_lines.samples.methylation_array_files.file_size
-        - samples.cell_lines.samples.sequencing_files.file_size
-        - samples.pdxes.samples.cytogenomic_files.file_size
-        - samples.pdxes.samples.methylation_array_files.file_size
-        - samples.pdxes.samples.pathology_files.file_size
-        - samples.pdxes.samples.sequencing_files.file_size
         - samples.sequencing_files.number_of_bp
-        - samples.cell_lines.samples.sequencing_files.number_of_bp
-        - samples.pdxes.samples.sequencing_files.number_of_bp
         - samples.sequencing_files.number_of_reads
-        - samples.cell_lines.samples.sequencing_files.number_of_reads
-        - samples.pdxes.samples.sequencing_files.number_of_reads
+        - cell_lines.samples.clinical_measure_files.file_size
+        - cell_lines.samples.cytogenomic_files.file_size
+        - cell_lines.samples.generic_files.file_size
+        - cell_lines.samples.methylation_array_files.file_size
+        - cell_lines.samples.pathology_files.file_size
+        - cell_lines.samples.sequencing_files.file_size
+        - cell_lines.samples.sequencing_files.number_of_bp
+        - cell_lines.samples.sequencing_files.number_of_reads
+        - pdxes.samples.clinical_measure_files.file_size
+        - pdxes.samples.cytogenomic_files.file_size
+        - pdxes.samples.generic_files.file_size
+        - pdxes.samples.methylation_array_files.file_size
+        - pdxes.samples.pathology_files.file_size
+        - pdxes.samples.sequencing_files.file_size
+        - pdxes.samples.sequencing_files.number_of_bp
+        - pdxes.samples.sequencing_files.number_of_reads
       float:
         - diagnoses.age_at_diagnosis
         - exposures.age_at_exposure
-        - exposures.pack_years_smoked
-        - exposures.years_smoked
         - exposures.alcohol_days_per_week
         - exposures.alcohol_drinks_per_day
+        - exposures.years_smoked
         - genetic_analyses.age_at_genetic_analysis
         - genetic_analyses.allelic_ratio
         - genetic_analyses.vaf_numeric
         - genetic_analyses.dna_index_numeric
         - laboratory_tests.age_at_laboratory_test
         - laboratory_tests.sensitivity
+        - medical_histories.age_at_event
         - radiology_files.participant_age_at_imaging
         - survivals.age_at_last_known_survival_status
         - survivals.age_at_event_free_survival_status
@@ -690,19 +910,31 @@ indices:
         - samples.laboratory_tests.sensitivity
         - samples.sequencing_files.avg_read_length
         - samples.sequencing_files.coverage
-        - samples.cell_lines.cell_line_passage_number
-        - samples.cell_lines.samples.participant_age_at_collection
-        - samples.cell_lines.samples.percent_tumor
-        - samples.cell_lines.samples.percent_necrosis
-        - samples.cell_lines.samples.diagnoses.age_at_diagnosis
-        - samples.cell_lines.samples.sequencing_files.avg_read_length
-        - samples.cell_lines.samples.sequencing_files.coverage
-        - samples.pdxes.samples.participant_age_at_collection
-        - samples.pdxes.samples.percent_tumor
-        - samples.pdxes.samples.percent_necrosis
-        - samples.pdxes.samples.diagnoses.age_at_diagnosis
-        - samples.pdxes.samples.sequencing_files.avg_read_length
-        - samples.pdxes.samples.sequencing_files.coverage
+        - cell_lines.cell_line_passage_number
+        - cell_lines.samples.participant_age_at_collection
+        - cell_lines.samples.percent_tumor
+        - cell_lines.samples.percent_necrosis
+        - cell_lines.samples.diagnoses.age_at_diagnosis
+        - cell_lines.samples.genetic_analyses.age_at_genetic_analysis
+        - cell_lines.samples.genetic_analyses.allelic_ratio
+        - cell_lines.samples.genetic_analyses.vaf_numeric
+        - cell_lines.samples.genetic_analyses.dna_index_numeric
+        - cell_lines.samples.laboratory_tests.age_at_laboratory_test
+        - cell_lines.samples.laboratory_tests.sensitivity
+        - cell_lines.samples.sequencing_files.avg_read_length
+        - cell_lines.samples.sequencing_files.coverage
+        - pdxes.samples.participant_age_at_collection
+        - pdxes.samples.percent_tumor
+        - pdxes.samples.percent_necrosis
+        - pdxes.samples.diagnoses.age_at_diagnosis
+        - pdxes.samples.genetic_analyses.age_at_genetic_analysis
+        - pdxes.samples.genetic_analyses.allelic_ratio
+        - pdxes.samples.genetic_analyses.vaf_numeric
+        - pdxes.samples.genetic_analyses.dna_index_numeric
+        - pdxes.samples.laboratory_tests.age_at_laboratory_test
+        - pdxes.samples.laboratory_tests.sensitivity
+        - pdxes.samples.sequencing_files.avg_read_length
+        - pdxes.samples.sequencing_files.coverage
     initial_query:
       query: |
         MATCH
@@ -726,9 +958,9 @@ indices:
             p.participant_id AS participant_id,
             p.race AS race,
             p.sex_at_birth AS sex_at_birth,
+            p.species AS species,
             p.occupation AS occupation,
-            p.guid AS id,
-            p.crdc_id AS crdc_id
+            p.guid AS id
         page_size: 5000
       - name: "clinical_measure_files"
         query: |
@@ -751,20 +983,52 @@ indices:
               md5sum: item.md5sum,
               file_mapping_level: item.file_mapping_level,
               file_access: item.file_access,
-              acl: item.acl,
-              authz: item.authz,
               file_url: item.file_url,
-              dcf_indexd_guid: item.dcf_indexd_guid,
+              study_source_file_url: item.study_source_file_url,
               checksum_algorithm: item.checksum_algorithm,
               checksum_value: item.checksum_value,
-              participant_list: item.participant_list,
-              guid: item.guid,
-              crdc_id: item.crdc_id
+              acl: item.acl,
+              authz: item.authz,
+              dcf_indexd_guid: item.dcf_indexd_guid,
+              guid: item.guid
             } END AS projected_item
           WITH
             p,
             [item IN collect(DISTINCT projected_item) WHERE item IS NOT NULL] AS clinical_measure_files
           RETURN p.guid AS id, clinical_measure_files
+        page_size: 5000
+      - name: "generic_files"
+        query: |
+          MATCH (p:participant)
+          WITH p
+          SKIP $skip LIMIT $limit
+          OPTIONAL MATCH (child:generic_file)-[:of_generic_file]->(p)
+          WITH
+            p,
+            child AS item
+          WITH
+            p,
+            CASE WHEN item IS NULL THEN null ELSE {
+              generic_file_id: item.generic_file_id,
+              file_name: item.file_name,
+              data_category: item.data_category,
+              file_type: item.file_type,
+              file_description: item.file_description,
+              file_size: item.file_size,
+              md5sum: item.md5sum,
+              file_mapping_level: item.file_mapping_level,
+              file_access: item.file_access,
+              file_url: item.file_url,
+              study_source_file_url: item.study_source_file_url,
+              acl: item.acl,
+              authz: item.authz,
+              dcf_indexd_guid: item.dcf_indexd_guid,
+              guid: item.guid
+            } END AS projected_item
+          WITH
+            p,
+            [item IN collect(DISTINCT projected_item) WHERE item IS NOT NULL] AS generic_files
+          RETURN p.guid AS id, generic_files
         page_size: 5000
       - name: "diagnoses"
         query: |
@@ -780,16 +1044,14 @@ indices:
             CASE WHEN item IS NULL THEN null ELSE {
               diagnosis_id: item.diagnosis_id,
               submitted_diagnosis: item.submitted_diagnosis,
-              diagnosis: item.diagnosis,
-              diagnosis_category: item.diagnosis_category,
-              diagnosis_classification_system: item.diagnosis_classification_system,
+              submitted_diagnosis_category: item.submitted_diagnosis_category,
+              submitted_diagnosis_classification_system: item.submitted_diagnosis_classification_system,
               diagnosis_basis: item.diagnosis_basis,
-              diagnosis_comment: item.diagnosis_comment,
               disease_phase: item.disease_phase,
               tumor_spatial_extent: item.tumor_spatial_extent,
               submitted_anatomic_site: item.submitted_anatomic_site,
-              anatomic_site: item.anatomic_site,
               age_at_diagnosis: item.age_at_diagnosis,
+              diagnosis_comment: item.diagnosis_comment,
               toronto_childhood_cancer_staging: item.toronto_childhood_cancer_staging,
               tumor_stage_clinical_t: item.tumor_stage_clinical_t,
               tumor_stage_clinical_n: item.tumor_stage_clinical_n,
@@ -799,6 +1061,10 @@ indices:
               tumor_grade_source: item.tumor_grade_source,
               year_of_diagnosis: item.year_of_diagnosis,
               laterality: item.laterality,
+              diagnosis: item.diagnosis,
+              diagnosis_category: item.diagnosis_category,
+              diagnosis_classification_system: item.diagnosis_classification_system,
+              anatomic_site: item.anatomic_site,
               guid: item.guid
             } END AS projected_item
           WITH
@@ -820,25 +1086,19 @@ indices:
             CASE WHEN item IS NULL THEN null ELSE {
               exposure_id: item.exposure_id,
               age_at_exposure: item.age_at_exposure,
-              pack_years_smoked: item.pack_years_smoked,
-              years_smoked: item.years_smoked,
+              exposure_type: item.exposure_type,
               alcohol_days_per_week: item.alcohol_days_per_week,
               alcohol_drinks_per_day: item.alcohol_drinks_per_day,
               alcohol_history: item.alcohol_history,
               alcohol_intensity: item.alcohol_intensity,
-              asbestos_exposure: item.asbestos_exposure,
               cigarettes_per_day: item.cigarettes_per_day,
-              coal_dust_exposure: item.coal_dust_exposure,
-              environmental_tobacco_smoke_exposure: item.environmental_tobacco_smoke_exposure,
-              radon_exposure: item.radon_exposure,
-              respirable_crystalline_silica_exposure: item.respirable_crystalline_silica_exposure,
               smoking_frequency: item.smoking_frequency,
               time_between_waking_and_first_smoke: item.time_between_waking_and_first_smoke,
               tobacco_smoking_onset_year: item.tobacco_smoking_onset_year,
               tobacco_smoking_quit_year: item.tobacco_smoking_quit_year,
               tobacco_smoking_status: item.tobacco_smoking_status,
-              type_of_smoke_exposure: item.type_of_smoke_exposure,
               type_of_tobacco_used: item.type_of_tobacco_used,
+              years_smoked: item.years_smoked,
               guid: item.guid
             } END AS projected_item
           WITH
@@ -882,18 +1142,20 @@ indices:
             CASE WHEN item IS NULL THEN null ELSE {
               genetic_analysis_id: item.genetic_analysis_id,
               age_at_genetic_analysis: item.age_at_genetic_analysis,
-              genomic_source_category: item.genomic_source_category,
+              status: item.status,
+              alteration_category: item.alteration_category,
               reported_significance: item.reported_significance,
-              reported_significance_system: item.reported_significance_system,
-              test: item.test,
-              method: item.method,
-              result: item.result,
+              platform: item.platform,
+              analysis_type: item.analysis_type,
+              analysis_method: item.analysis_method,
               reference_genome: item.reference_genome,
               chromosome: item.chromosome,
               cytoband: item.cytoband,
               gene_symbol: item.gene_symbol,
+              alteration_region: item.alteration_region,
+              alteration_region_number: item.alteration_region_number,
+              alteration_location_role: item.alteration_location_role,
               transcript: item.transcript,
-              exon: item.exon,
               hgvs_coding: item.hgvs_coding,
               hgvs_protein: item.hgvs_protein,
               hgvs_genome: item.hgvs_genome,
@@ -904,12 +1166,9 @@ indices:
               alteration_effect: item.alteration_effect,
               dna_index_numeric: item.dna_index_numeric,
               iscn: item.iscn,
-              status: item.status,
-              fusion_partner_gene: item.fusion_partner_gene,
-              fusion_partner_transcript: item.fusion_partner_transcript,
-              fusion_partner_exon: item.fusion_partner_exon,
-              translocation_partner_chromosome: item.translocation_partner_chromosome,
-              translocation_partner_cytoband: item.translocation_partner_cytoband,
+              zygosity: item.zygosity,
+              external_references: item.external_references,
+              alteration_description: item.alteration_description,
               guid: item.guid
             } END AS projected_item
           WITH
@@ -959,8 +1218,10 @@ indices:
             p,
             CASE WHEN item IS NULL THEN null ELSE {
               medical_history_id: item.medical_history_id,
+              age_at_event: item.age_at_event,
               medical_history_category: item.medical_history_category,
-              medical_history_condition: item.medical_history_condition,
+              medical_history_condition_event: item.medical_history_condition_event,
+              medical_event_result: item.medical_event_result,
               guid: item.guid
             } END AS projected_item
           WITH
@@ -989,11 +1250,9 @@ indices:
               md5sum: item.md5sum,
               file_mapping_level: item.file_mapping_level,
               file_access: item.file_access,
-              acl: item.acl,
-              authz: item.authz,
               file_url: item.file_url,
-              dcf_indexd_guid: item.dcf_indexd_guid,
-              anatomic_site: item.anatomic_site,
+              study_source_file_url: item.study_source_file_url,
+              submitted_anatomic_site: item.submitted_anatomic_site,
               participant_age_at_imaging: item.participant_age_at_imaging,
               image_modality: item.image_modality,
               deidentification_method: item.deidentification_method,
@@ -1024,8 +1283,11 @@ indices:
               spectrallySelectedSuppressionCode: item.spectrallySelectedSuppressionCode,
               mrImageReconstructionProtocolElement: item.mrImageReconstructionProtocolElement,
               complexImageComponentCode: item.complexImageComponentCode,
-              guid: item.guid,
-              crdc_id: item.crdc_id
+              anatomic_site: item.anatomic_site,
+              acl: item.acl,
+              authz: item.authz,
+              dcf_indexd_guid: item.dcf_indexd_guid,
+              guid: item.guid
             } END AS projected_item
           WITH
             p,
@@ -1050,12 +1312,6 @@ indices:
               first_event: item.first_event,
               event_free_survival_status: item.event_free_survival_status,
               age_at_event_free_survival_status: item.age_at_event_free_survival_status,
-              follow_up_category: item.follow_up_category,
-              follow_up_other: item.follow_up_other,
-              adverse_event: item.adverse_event,
-              comorbidity: item.comorbidity,
-              comorbidity_method_of_diagnosis: item.comorbidity_method_of_diagnosis,
-              risk_factor: item.risk_factor,
               cause_of_death: item.cause_of_death,
               guid: item.guid
             } END AS projected_item
@@ -1109,6 +1365,7 @@ indices:
               chemotherapy_agent: item.chemotherapy_agent,
               chemotherapy_class: item.chemotherapy_class,
               chemotherapy_subclass: item.chemotherapy_subclass,
+              dose_type: item.dose_type,
               dose: item.dose,
               dose_unit: item.dose_unit,
               dose_route: item.dose_route,
@@ -1165,11 +1422,12 @@ indices:
               beam_radiation_type: item.beam_radiation_type,
               total_radiation_dose: item.total_radiation_dose,
               total_radiation_dose_unit: item.total_radiation_dose_unit,
-              anatomic_site: item.anatomic_site,
+              submitted_anatomic_site: item.submitted_anatomic_site,
               laterality_of_radiation_field: item.laterality_of_radiation_field,
               radiation_therapy_fraction: item.radiation_therapy_fraction,
               fraction_radiation_dose: item.fraction_radiation_dose,
               fraction_radiation_dose_unit: item.fraction_radiation_dose_unit,
+              anatomic_site: item.anatomic_site,
               guid: item.guid
             } END AS projected_item
           WITH
@@ -1218,8 +1476,9 @@ indices:
               surgery_type: item.surgery_type,
               age_at_treatment_start: item.age_at_treatment_start,
               age_at_treatment_end: item.age_at_treatment_end,
-              anatomic_site: item.anatomic_site,
+              submitted_anatomic_site: item.submitted_anatomic_site,
               resection_margin_status: item.resection_margin_status,
+              anatomic_site: item.anatomic_site,
               guid: item.guid
             } END AS projected_item
           WITH
@@ -1231,690 +1490,362 @@ indices:
         query: |
           MATCH (p:participant)
           WITH p
+          ORDER BY p.guid
           SKIP $skip LIMIT $limit
-          CALL { // Collect samples owned by the participant and assemble their nested child data.
+
+          // Resolve the three sample paths before projecting their shared child data.
+          CALL {
             WITH p
             OPTIONAL MATCH (p)<-[:of_sample]-(sample:sample)
-            CALL { // Collect diagnoses directly related to each participant sample.
-              WITH sample
-              OPTIONAL MATCH (sample)<-[:of_diagnosis]-(sample_diagnosis:diagnosis)
-              WITH sample_diagnosis AS item
-              WITH CASE WHEN item IS NULL THEN null ELSE {
-                diagnosis_id: item.diagnosis_id,
-                submitted_diagnosis: item.submitted_diagnosis,
-                diagnosis: item.diagnosis,
-                diagnosis_category: item.diagnosis_category,
-                diagnosis_classification_system: item.diagnosis_classification_system,
-                diagnosis_basis: item.diagnosis_basis,
-                diagnosis_comment: item.diagnosis_comment,
-                disease_phase: item.disease_phase,
-                tumor_spatial_extent: item.tumor_spatial_extent,
-                submitted_anatomic_site: item.submitted_anatomic_site,
-                anatomic_site: item.anatomic_site,
-                age_at_diagnosis: item.age_at_diagnosis,
-                toronto_childhood_cancer_staging: item.toronto_childhood_cancer_staging,
-                tumor_stage_clinical_t: item.tumor_stage_clinical_t,
-                tumor_stage_clinical_n: item.tumor_stage_clinical_n,
-                tumor_stage_clinical_m: item.tumor_stage_clinical_m,
-                tumor_stage_source: item.tumor_stage_source,
-                tumor_grade: item.tumor_grade,
-                tumor_grade_source: item.tumor_grade_source,
-                year_of_diagnosis: item.year_of_diagnosis,
-                laterality: item.laterality,
-                guid: item.guid
-              } END AS projected_item
-              RETURN [item IN collect(DISTINCT projected_item) WHERE item IS NOT NULL] AS diagnoses
-            }
-            CALL { // Collect generic files directly related to each participant sample.
-              WITH sample
-              OPTIONAL MATCH (sample)<-[:of_generic_file]-(sample_generic_file:generic_file)
-              WITH sample_generic_file AS item
-              WITH CASE WHEN item IS NULL THEN null ELSE {
-                generic_file_id: item.generic_file_id,
-                file_name: item.file_name,
-                data_category: item.data_category,
-                file_type: item.file_type,
-                file_description: item.file_description,
-                file_size: item.file_size,
-                md5sum: item.md5sum,
-                file_mapping_level: item.file_mapping_level,
-                file_access: item.file_access,
-                acl: item.acl,
-                authz: item.authz,
-                file_url: item.file_url,
-                dcf_indexd_guid: item.dcf_indexd_guid,
-                guid: item.guid,
-                crdc_id: item.crdc_id
-              } END AS projected_item
-              RETURN [item IN collect(DISTINCT projected_item) WHERE item IS NOT NULL] AS generic_files
-            }
-            CALL { // Collect genetic analyses directly related to each participant sample.
-              WITH sample
-              OPTIONAL MATCH (sample)<-[:of_genetic_analysis]-(sample_genetic_analysis:genetic_analysis)
-              WITH sample_genetic_analysis AS item
-              WITH CASE WHEN item IS NULL THEN null ELSE {
-                genetic_analysis_id: item.genetic_analysis_id,
-                age_at_genetic_analysis: item.age_at_genetic_analysis,
-                genomic_source_category: item.genomic_source_category,
-                reported_significance: item.reported_significance,
-                reported_significance_system: item.reported_significance_system,
-                test: item.test,
-                method: item.method,
-                result: item.result,
-                reference_genome: item.reference_genome,
-                chromosome: item.chromosome,
-                cytoband: item.cytoband,
-                gene_symbol: item.gene_symbol,
-                transcript: item.transcript,
-                exon: item.exon,
-                hgvs_coding: item.hgvs_coding,
-                hgvs_protein: item.hgvs_protein,
-                hgvs_genome: item.hgvs_genome,
-                allelic_ratio: item.allelic_ratio,
-                vaf_numeric: item.vaf_numeric,
-                alteration: item.alteration,
-                alteration_type: item.alteration_type,
-                alteration_effect: item.alteration_effect,
-                dna_index_numeric: item.dna_index_numeric,
-                iscn: item.iscn,
-                status: item.status,
-                fusion_partner_gene: item.fusion_partner_gene,
-                fusion_partner_transcript: item.fusion_partner_transcript,
-                fusion_partner_exon: item.fusion_partner_exon,
-                translocation_partner_chromosome: item.translocation_partner_chromosome,
-                translocation_partner_cytoband: item.translocation_partner_cytoband,
-                guid: item.guid
-              } END AS projected_item
-              RETURN [item IN collect(DISTINCT projected_item) WHERE item IS NOT NULL] AS genetic_analyses
-            }
-            CALL { // Collect laboratory tests directly related to each participant sample.
-              WITH sample
-              OPTIONAL MATCH (sample)<-[:of_laboratory_test]-(sample_laboratory_test:laboratory_test)
-              WITH sample_laboratory_test AS item
-              WITH CASE WHEN item IS NULL THEN null ELSE {
-                laboratory_test_id: item.laboratory_test_id,
-                age_at_laboratory_test: item.age_at_laboratory_test,
-                laboratory_test_method: item.laboratory_test_method,
-                laboratory_test_name: item.laboratory_test_name,
-                specimen: item.specimen,
-                test_result_text: item.test_result_text,
-                test_result_modifier: item.test_result_modifier,
-                test_result_numeric: item.test_result_numeric,
-                test_result_unit: item.test_result_unit,
-                sensitivity: item.sensitivity,
-                guid: item.guid
-              } END AS projected_item
-              RETURN [item IN collect(DISTINCT projected_item) WHERE item IS NOT NULL] AS laboratory_tests
-            }
-            CALL { // Collect methylation array files directly related to each participant sample.
-              WITH sample
-              OPTIONAL MATCH (sample)<-[:of_methylation_array_file]-(sample_methylation_array_file:methylation_array_file)
-              WITH sample_methylation_array_file AS item
-              WITH CASE WHEN item IS NULL THEN null ELSE {
-                methylation_array_file_id: item.methylation_array_file_id,
-                file_name: item.file_name,
-                data_category: item.data_category,
-                file_type: item.file_type,
-                file_description: item.file_description,
-                file_size: item.file_size,
-                md5sum: item.md5sum,
-                file_mapping_level: item.file_mapping_level,
-                file_access: item.file_access,
-                acl: item.acl,
-                authz: item.authz,
-                file_url: item.file_url,
-                dcf_indexd_guid: item.dcf_indexd_guid,
-                methylation_platform: item.methylation_platform,
-                reporter_label: item.reporter_label,
-                guid: item.guid,
-                crdc_id: item.crdc_id
-              } END AS projected_item
-              RETURN [item IN collect(DISTINCT projected_item) WHERE item IS NOT NULL] AS methylation_array_files
-            }
-            CALL { // Collect pathology files directly related to each participant sample.
-              WITH sample
-              OPTIONAL MATCH (sample)<-[:of_pathology_file]-(sample_pathology_file:pathology_file)
-              WITH sample_pathology_file AS item
-              WITH CASE WHEN item IS NULL THEN null ELSE {
-                pathology_file_id: item.pathology_file_id,
-                file_name: item.file_name,
-                data_category: item.data_category,
-                file_type: item.file_type,
-                file_description: item.file_description,
-                file_size: item.file_size,
-                md5sum: item.md5sum,
-                file_mapping_level: item.file_mapping_level,
-                file_access: item.file_access,
-                acl: item.acl,
-                authz: item.authz,
-                file_url: item.file_url,
-                dcf_indexd_guid: item.dcf_indexd_guid,
-                image_modality: item.image_modality,
-                license: item.license,
-                magnification: item.magnification,
-                fixation_embedding_method: item.fixation_embedding_method,
-                staining_method: item.staining_method,
-                deidentification_method: item.deidentification_method,
-                slim_url: item.slim_url,
-                guid: item.guid,
-                crdc_id: item.crdc_id
-              } END AS projected_item
-              RETURN [item IN collect(DISTINCT projected_item) WHERE item IS NOT NULL] AS pathology_files
-            }
-            CALL { // Collect sequencing files directly related to each participant sample.
-              WITH sample
-              OPTIONAL MATCH (sample)<-[:of_sequencing_file]-(sample_sequencing_file:sequencing_file)
-              WITH sample_sequencing_file AS item
-              WITH CASE WHEN item IS NULL THEN null ELSE {
-                sequencing_file_id: item.sequencing_file_id,
-                file_name: item.file_name,
-                data_category: item.data_category,
-                file_type: item.file_type,
-                file_description: item.file_description,
-                file_size: item.file_size,
-                md5sum: item.md5sum,
-                file_mapping_level: item.file_mapping_level,
-                file_access: item.file_access,
-                acl: item.acl,
-                authz: item.authz,
-                file_url: item.file_url,
-                dcf_indexd_guid: item.dcf_indexd_guid,
-                library_id: item.library_id,
-                library_selection: item.library_selection,
-                library_strategy: item.library_strategy,
-                library_layout: item.library_layout,
-                library_source_material: item.library_source_material,
-                library_source_molecule: item.library_source_molecule,
-                number_of_bp: item.number_of_bp,
-                number_of_reads: item.number_of_reads,
-                design_description: item.design_description,
-                platform: item.platform,
-                instrument_model: item.instrument_model,
-                avg_read_length: item.avg_read_length,
-                coverage: item.coverage,
-                reference_genome_assembly: item.reference_genome_assembly,
-                checksum_algorithm: item.checksum_algorithm,
-                checksum_value: item.checksum_value,
-                custom_assembly_fasta_file_for_alignment: item.custom_assembly_fasta_file_for_alignment,
-                sequence_alignment_software: item.sequence_alignment_software,
-                cDNA_read: item.cDNA_read,
-                cDNA_read_size: item.cDNA_read_size,
-                cDNA_read_offset: item.cDNA_read_offset,
-                cell_barcode_offset: item.cell_barcode_offset,
-                cell_barcode_read: item.cell_barcode_read,
-                cell_barcode_size: item.cell_barcode_size,
-                single_cell_entity: item.single_cell_entity,
-                dissociation_method: item.dissociation_method,
-                end_bias: item.end_bias,
-                total_number_of_input_cells: item.total_number_of_input_cells,
-                library_construction_method: item.library_construction_method,
-                library_strand: item.library_strand,
-                protocols_link: item.protocols_link,
-                reverse_transcription_primer: item.reverse_transcription_primer,
-                spike_in: item.spike_in,
-                UMI_barcode_offset: item.UMI_barcode_offset,
-                UMI_barcode_read: item.UMI_barcode_read,
-                UMI_barcode_size: item.UMI_barcode_size,
-                guid: item.guid,
-                crdc_id: item.crdc_id
-              } END AS projected_item
-              RETURN [item IN collect(DISTINCT projected_item) WHERE item IS NOT NULL] AS sequencing_files
-            }
-            CALL { // Collect synonyms directly related to each participant sample.
-              WITH sample
-              OPTIONAL MATCH (sample)<-[:of_synonym]-(sample_synonym:synonym)
-              WITH sample_synonym AS item
-              WITH CASE WHEN item IS NULL THEN null ELSE {
-                synonym_id: item.synonym_id,
-                repository_of_synonym_id: item.repository_of_synonym_id,
-                associated_id: item.associated_id,
-                domain_description: item.domain_description,
-                domain_category: item.domain_category,
-                data_location: item.data_location,
-                guid: item.guid
-              } END AS projected_item
-              RETURN [item IN collect(DISTINCT projected_item) WHERE item IS NOT NULL] AS synonyms
-            }
-            CALL { // Collect cell lines related to each participant sample.
-              WITH sample
-              OPTIONAL MATCH (sample)<-[:of_cell_line]-(cell_line:cell_line)
-              CALL { // Collect samples related to each cell line and assemble their child data.
-                WITH cell_line
-                OPTIONAL MATCH (cell_line)<-[:of_sample]-(cell_line_sample:sample)
-                CALL { // Collect cytogenomic files directly related to each cell-line sample.
-                  WITH cell_line_sample
-                  OPTIONAL MATCH (cell_line_sample)<-[:of_cytogenomic_file]-(cell_line_sample_cytogenomic_file:cytogenomic_file)
-                  WITH cell_line_sample_cytogenomic_file AS item
-                  WITH CASE WHEN item IS NULL THEN null ELSE {
-                    cytogenomic_file_id: item.cytogenomic_file_id,
-                    file_name: item.file_name,
-                    data_category: item.data_category,
-                    file_type: item.file_type,
-                    file_description: item.file_description,
-                    file_size: item.file_size,
-                    md5sum: item.md5sum,
-                    file_mapping_level: item.file_mapping_level,
-                    file_access: item.file_access,
-                    acl: item.acl,
-                    authz: item.authz,
-                    file_url: item.file_url,
-                    dcf_indexd_guid: item.dcf_indexd_guid,
-                    cytogenomic_platform: item.cytogenomic_platform,
-                    guid: item.guid,
-                    crdc_id: item.crdc_id
-                  } END AS projected_item
-                  RETURN [item IN collect(DISTINCT projected_item) WHERE item IS NOT NULL] AS cytogenomic_files
-                }
-                CALL { // Collect diagnoses directly related to each cell-line sample.
-                  WITH cell_line_sample
-                  OPTIONAL MATCH (cell_line_sample)<-[:of_diagnosis]-(cell_line_sample_diagnosis:diagnosis)
-                  WITH cell_line_sample_diagnosis AS item
-                  WITH CASE WHEN item IS NULL THEN null ELSE {
-                    diagnosis_id: item.diagnosis_id,
-                    submitted_diagnosis: item.submitted_diagnosis,
-                    diagnosis: item.diagnosis,
-                    diagnosis_category: item.diagnosis_category,
-                    diagnosis_classification_system: item.diagnosis_classification_system,
-                    diagnosis_basis: item.diagnosis_basis,
-                    diagnosis_comment: item.diagnosis_comment,
-                    disease_phase: item.disease_phase,
-                    tumor_spatial_extent: item.tumor_spatial_extent,
-                    submitted_anatomic_site: item.submitted_anatomic_site,
-                    anatomic_site: item.anatomic_site,
-                    age_at_diagnosis: item.age_at_diagnosis,
-                    toronto_childhood_cancer_staging: item.toronto_childhood_cancer_staging,
-                    tumor_stage_clinical_t: item.tumor_stage_clinical_t,
-                    tumor_stage_clinical_n: item.tumor_stage_clinical_n,
-                    tumor_stage_clinical_m: item.tumor_stage_clinical_m,
-                    tumor_stage_source: item.tumor_stage_source,
-                    tumor_grade: item.tumor_grade,
-                    tumor_grade_source: item.tumor_grade_source,
-                    year_of_diagnosis: item.year_of_diagnosis,
-                    laterality: item.laterality,
-                    guid: item.guid
-                  } END AS projected_item
-                  RETURN [item IN collect(DISTINCT projected_item) WHERE item IS NOT NULL] AS diagnoses
-                }
-                CALL { // Collect methylation array files directly related to each cell-line sample.
-                  WITH cell_line_sample
-                  OPTIONAL MATCH (cell_line_sample)<-[:of_methylation_array_file]-(cell_line_sample_methylation_array_file:methylation_array_file)
-                  WITH cell_line_sample_methylation_array_file AS item
-                  WITH CASE WHEN item IS NULL THEN null ELSE {
-                    methylation_array_file_id: item.methylation_array_file_id,
-                    file_name: item.file_name,
-                    data_category: item.data_category,
-                    file_type: item.file_type,
-                    file_description: item.file_description,
-                    file_size: item.file_size,
-                    md5sum: item.md5sum,
-                    file_mapping_level: item.file_mapping_level,
-                    file_access: item.file_access,
-                    acl: item.acl,
-                    authz: item.authz,
-                    file_url: item.file_url,
-                    dcf_indexd_guid: item.dcf_indexd_guid,
-                    methylation_platform: item.methylation_platform,
-                    reporter_label: item.reporter_label,
-                    guid: item.guid,
-                    crdc_id: item.crdc_id
-                  } END AS projected_item
-                  RETURN [item IN collect(DISTINCT projected_item) WHERE item IS NOT NULL] AS methylation_array_files
-                }
-                CALL { // Collect sequencing files directly related to each cell-line sample.
-                  WITH cell_line_sample
-                  OPTIONAL MATCH (cell_line_sample)<-[:of_sequencing_file]-(cell_line_sample_sequencing_file:sequencing_file)
-                  WITH cell_line_sample_sequencing_file AS item
-                  WITH CASE WHEN item IS NULL THEN null ELSE {
-                    sequencing_file_id: item.sequencing_file_id,
-                    file_name: item.file_name,
-                    data_category: item.data_category,
-                    file_type: item.file_type,
-                    file_description: item.file_description,
-                    file_size: item.file_size,
-                    md5sum: item.md5sum,
-                    file_mapping_level: item.file_mapping_level,
-                    file_access: item.file_access,
-                    acl: item.acl,
-                    authz: item.authz,
-                    file_url: item.file_url,
-                    dcf_indexd_guid: item.dcf_indexd_guid,
-                    library_id: item.library_id,
-                    library_selection: item.library_selection,
-                    library_strategy: item.library_strategy,
-                    library_layout: item.library_layout,
-                    library_source_material: item.library_source_material,
-                    library_source_molecule: item.library_source_molecule,
-                    number_of_bp: item.number_of_bp,
-                    number_of_reads: item.number_of_reads,
-                    design_description: item.design_description,
-                    platform: item.platform,
-                    instrument_model: item.instrument_model,
-                    avg_read_length: item.avg_read_length,
-                    coverage: item.coverage,
-                    reference_genome_assembly: item.reference_genome_assembly,
-                    checksum_algorithm: item.checksum_algorithm,
-                    checksum_value: item.checksum_value,
-                    custom_assembly_fasta_file_for_alignment: item.custom_assembly_fasta_file_for_alignment,
-                    sequence_alignment_software: item.sequence_alignment_software,
-                    cDNA_read: item.cDNA_read,
-                    cDNA_read_size: item.cDNA_read_size,
-                    cDNA_read_offset: item.cDNA_read_offset,
-                    cell_barcode_offset: item.cell_barcode_offset,
-                    cell_barcode_read: item.cell_barcode_read,
-                    cell_barcode_size: item.cell_barcode_size,
-                    single_cell_entity: item.single_cell_entity,
-                    dissociation_method: item.dissociation_method,
-                    end_bias: item.end_bias,
-                    total_number_of_input_cells: item.total_number_of_input_cells,
-                    library_construction_method: item.library_construction_method,
-                    library_strand: item.library_strand,
-                    protocols_link: item.protocols_link,
-                    reverse_transcription_primer: item.reverse_transcription_primer,
-                    spike_in: item.spike_in,
-                    UMI_barcode_offset: item.UMI_barcode_offset,
-                    UMI_barcode_read: item.UMI_barcode_read,
-                    UMI_barcode_size: item.UMI_barcode_size,
-                    guid: item.guid,
-                    crdc_id: item.crdc_id
-                  } END AS projected_item
-                  RETURN [item IN collect(DISTINCT projected_item) WHERE item IS NOT NULL] AS sequencing_files
-                }
-                WITH cell_line_sample, cytogenomic_files, diagnoses, methylation_array_files, sequencing_files
-                RETURN [entry IN collect({
-                  sample: cell_line_sample,
-                  cytogenomic_files: cytogenomic_files,
-                  diagnoses: diagnoses,
-                  methylation_array_files: methylation_array_files,
-                  sequencing_files: sequencing_files
-                }) WHERE entry.sample IS NOT NULL | {
-                  sample_id: entry.sample.sample_id,
-                  anatomic_site: entry.sample.anatomic_site,
-                  participant_age_at_collection: entry.sample.participant_age_at_collection,
-                  sample_tumor_status: entry.sample.sample_tumor_status,
-                  tumor_spatial_extent: entry.sample.tumor_spatial_extent,
-                  sample_description: entry.sample.sample_description,
-                  percent_tumor: entry.sample.percent_tumor,
-                  percent_necrosis: entry.sample.percent_necrosis,
-                  laterality: entry.sample.laterality,
-                  guid: entry.sample.guid,
-                  crdc_id: entry.sample.crdc_id,
-                  cytogenomic_files: entry.cytogenomic_files,
-                  diagnoses: entry.diagnoses,
-                  methylation_array_files: entry.methylation_array_files,
-                  sequencing_files: entry.sequencing_files
-                }] AS samples
-              }
-              WITH cell_line, samples
-              RETURN [entry IN collect({cell_line: cell_line, samples: samples})
-                WHERE entry.cell_line IS NOT NULL | {
-                  cell_line_id: entry.cell_line.cell_line_id,
-                  source: entry.cell_line.source,
-                  cell_line_passage_number: entry.cell_line.cell_line_passage_number,
-                  guid: entry.cell_line.guid,
-                  samples: entry.samples
-                }] AS cell_lines
-            }
-            CALL { // Collect PDX models related to each participant sample.
-              WITH sample
-              OPTIONAL MATCH (sample)<-[:of_pdx]-(pdx:pdx)
-              CALL { // Collect samples related to each PDX model and assemble their child data.
-                WITH pdx
-                OPTIONAL MATCH (pdx)<-[:of_sample]-(pdx_sample:sample)
-                CALL { // Collect cytogenomic files directly related to each PDX sample.
-                  WITH pdx_sample
-                  OPTIONAL MATCH (pdx_sample)<-[:of_cytogenomic_file]-(pdx_sample_cytogenomic_file:cytogenomic_file)
-                  WITH pdx_sample_cytogenomic_file AS item
-                  WITH CASE WHEN item IS NULL THEN null ELSE {
-                    cytogenomic_file_id: item.cytogenomic_file_id,
-                    file_name: item.file_name,
-                    data_category: item.data_category,
-                    file_type: item.file_type,
-                    file_description: item.file_description,
-                    file_size: item.file_size,
-                    md5sum: item.md5sum,
-                    file_mapping_level: item.file_mapping_level,
-                    file_access: item.file_access,
-                    acl: item.acl,
-                    authz: item.authz,
-                    file_url: item.file_url,
-                    dcf_indexd_guid: item.dcf_indexd_guid,
-                    cytogenomic_platform: item.cytogenomic_platform,
-                    guid: item.guid,
-                    crdc_id: item.crdc_id
-                  } END AS projected_item
-                  RETURN [item IN collect(DISTINCT projected_item) WHERE item IS NOT NULL] AS cytogenomic_files
-                }
-                CALL { // Collect diagnoses directly related to each PDX sample.
-                  WITH pdx_sample
-                  OPTIONAL MATCH (pdx_sample)<-[:of_diagnosis]-(pdx_sample_diagnosis:diagnosis)
-                  WITH pdx_sample_diagnosis AS item
-                  WITH CASE WHEN item IS NULL THEN null ELSE {
-                    diagnosis_id: item.diagnosis_id,
-                    submitted_diagnosis: item.submitted_diagnosis,
-                    diagnosis: item.diagnosis,
-                    diagnosis_category: item.diagnosis_category,
-                    diagnosis_classification_system: item.diagnosis_classification_system,
-                    diagnosis_basis: item.diagnosis_basis,
-                    diagnosis_comment: item.diagnosis_comment,
-                    disease_phase: item.disease_phase,
-                    tumor_spatial_extent: item.tumor_spatial_extent,
-                    submitted_anatomic_site: item.submitted_anatomic_site,
-                    anatomic_site: item.anatomic_site,
-                    age_at_diagnosis: item.age_at_diagnosis,
-                    toronto_childhood_cancer_staging: item.toronto_childhood_cancer_staging,
-                    tumor_stage_clinical_t: item.tumor_stage_clinical_t,
-                    tumor_stage_clinical_n: item.tumor_stage_clinical_n,
-                    tumor_stage_clinical_m: item.tumor_stage_clinical_m,
-                    tumor_stage_source: item.tumor_stage_source,
-                    tumor_grade: item.tumor_grade,
-                    tumor_grade_source: item.tumor_grade_source,
-                    year_of_diagnosis: item.year_of_diagnosis,
-                    laterality: item.laterality,
-                    guid: item.guid
-                  } END AS projected_item
-                  RETURN [item IN collect(DISTINCT projected_item) WHERE item IS NOT NULL] AS diagnoses
-                }
-                CALL { // Collect methylation array files directly related to each PDX sample.
-                  WITH pdx_sample
-                  OPTIONAL MATCH (pdx_sample)<-[:of_methylation_array_file]-(pdx_sample_methylation_array_file:methylation_array_file)
-                  WITH pdx_sample_methylation_array_file AS item
-                  WITH CASE WHEN item IS NULL THEN null ELSE {
-                    methylation_array_file_id: item.methylation_array_file_id,
-                    file_name: item.file_name,
-                    data_category: item.data_category,
-                    file_type: item.file_type,
-                    file_description: item.file_description,
-                    file_size: item.file_size,
-                    md5sum: item.md5sum,
-                    file_mapping_level: item.file_mapping_level,
-                    file_access: item.file_access,
-                    acl: item.acl,
-                    authz: item.authz,
-                    file_url: item.file_url,
-                    dcf_indexd_guid: item.dcf_indexd_guid,
-                    methylation_platform: item.methylation_platform,
-                    reporter_label: item.reporter_label,
-                    guid: item.guid,
-                    crdc_id: item.crdc_id
-                  } END AS projected_item
-                  RETURN [item IN collect(DISTINCT projected_item) WHERE item IS NOT NULL] AS methylation_array_files
-                }
-                CALL { // Collect pathology files directly related to each PDX sample.
-                  WITH pdx_sample
-                  OPTIONAL MATCH (pdx_sample)<-[:of_pathology_file]-(pdx_sample_pathology_file:pathology_file)
-                  WITH pdx_sample_pathology_file AS item
-                  WITH CASE WHEN item IS NULL THEN null ELSE {
-                    pathology_file_id: item.pathology_file_id,
-                    file_name: item.file_name,
-                    data_category: item.data_category,
-                    file_type: item.file_type,
-                    file_description: item.file_description,
-                    file_size: item.file_size,
-                    md5sum: item.md5sum,
-                    file_mapping_level: item.file_mapping_level,
-                    file_access: item.file_access,
-                    acl: item.acl,
-                    authz: item.authz,
-                    file_url: item.file_url,
-                    dcf_indexd_guid: item.dcf_indexd_guid,
-                    image_modality: item.image_modality,
-                    license: item.license,
-                    magnification: item.magnification,
-                    fixation_embedding_method: item.fixation_embedding_method,
-                    staining_method: item.staining_method,
-                    deidentification_method: item.deidentification_method,
-                    slim_url: item.slim_url,
-                    guid: item.guid,
-                    crdc_id: item.crdc_id
-                  } END AS projected_item
-                  RETURN [item IN collect(DISTINCT projected_item) WHERE item IS NOT NULL] AS pathology_files
-                }
-                CALL { // Collect sequencing files directly related to each PDX sample.
-                  WITH pdx_sample
-                  OPTIONAL MATCH (pdx_sample)<-[:of_sequencing_file]-(pdx_sample_sequencing_file:sequencing_file)
-                  WITH pdx_sample_sequencing_file AS item
-                  WITH CASE WHEN item IS NULL THEN null ELSE {
-                    sequencing_file_id: item.sequencing_file_id,
-                    file_name: item.file_name,
-                    data_category: item.data_category,
-                    file_type: item.file_type,
-                    file_description: item.file_description,
-                    file_size: item.file_size,
-                    md5sum: item.md5sum,
-                    file_mapping_level: item.file_mapping_level,
-                    file_access: item.file_access,
-                    acl: item.acl,
-                    authz: item.authz,
-                    file_url: item.file_url,
-                    dcf_indexd_guid: item.dcf_indexd_guid,
-                    library_id: item.library_id,
-                    library_selection: item.library_selection,
-                    library_strategy: item.library_strategy,
-                    library_layout: item.library_layout,
-                    library_source_material: item.library_source_material,
-                    library_source_molecule: item.library_source_molecule,
-                    number_of_bp: item.number_of_bp,
-                    number_of_reads: item.number_of_reads,
-                    design_description: item.design_description,
-                    platform: item.platform,
-                    instrument_model: item.instrument_model,
-                    avg_read_length: item.avg_read_length,
-                    coverage: item.coverage,
-                    reference_genome_assembly: item.reference_genome_assembly,
-                    checksum_algorithm: item.checksum_algorithm,
-                    checksum_value: item.checksum_value,
-                    custom_assembly_fasta_file_for_alignment: item.custom_assembly_fasta_file_for_alignment,
-                    sequence_alignment_software: item.sequence_alignment_software,
-                    cDNA_read: item.cDNA_read,
-                    cDNA_read_size: item.cDNA_read_size,
-                    cDNA_read_offset: item.cDNA_read_offset,
-                    cell_barcode_offset: item.cell_barcode_offset,
-                    cell_barcode_read: item.cell_barcode_read,
-                    cell_barcode_size: item.cell_barcode_size,
-                    single_cell_entity: item.single_cell_entity,
-                    dissociation_method: item.dissociation_method,
-                    end_bias: item.end_bias,
-                    total_number_of_input_cells: item.total_number_of_input_cells,
-                    library_construction_method: item.library_construction_method,
-                    library_strand: item.library_strand,
-                    protocols_link: item.protocols_link,
-                    reverse_transcription_primer: item.reverse_transcription_primer,
-                    spike_in: item.spike_in,
-                    UMI_barcode_offset: item.UMI_barcode_offset,
-                    UMI_barcode_read: item.UMI_barcode_read,
-                    UMI_barcode_size: item.UMI_barcode_size,
-                    guid: item.guid,
-                    crdc_id: item.crdc_id
-                  } END AS projected_item
-                  RETURN [item IN collect(DISTINCT projected_item) WHERE item IS NOT NULL] AS sequencing_files
-                }
-                WITH pdx_sample, cytogenomic_files, diagnoses, methylation_array_files,
-                  pathology_files, sequencing_files
-                RETURN [entry IN collect({
-                  sample: pdx_sample,
-                  cytogenomic_files: cytogenomic_files,
-                  diagnoses: diagnoses,
-                  methylation_array_files: methylation_array_files,
-                  pathology_files: pathology_files,
-                  sequencing_files: sequencing_files
-                }) WHERE entry.sample IS NOT NULL | {
-                  sample_id: entry.sample.sample_id,
-                  anatomic_site: entry.sample.anatomic_site,
-                  participant_age_at_collection: entry.sample.participant_age_at_collection,
-                  sample_tumor_status: entry.sample.sample_tumor_status,
-                  tumor_spatial_extent: entry.sample.tumor_spatial_extent,
-                  sample_description: entry.sample.sample_description,
-                  percent_tumor: entry.sample.percent_tumor,
-                  percent_necrosis: entry.sample.percent_necrosis,
-                  laterality: entry.sample.laterality,
-                  guid: entry.sample.guid,
-                  crdc_id: entry.sample.crdc_id,
-                  cytogenomic_files: entry.cytogenomic_files,
-                  diagnoses: entry.diagnoses,
-                  methylation_array_files: entry.methylation_array_files,
-                  pathology_files: entry.pathology_files,
-                  sequencing_files: entry.sequencing_files
-                }] AS samples
-              }
-              WITH pdx, samples
-              RETURN [entry IN collect({pdx: pdx, samples: samples})
-                WHERE entry.pdx IS NOT NULL | {
-                  pdx_id: entry.pdx.pdx_id,
-                  model_id: entry.pdx.model_id,
-                  mouse_strain: entry.pdx.mouse_strain,
-                  sample_type_for_implantation: entry.pdx.sample_type_for_implantation,
-                  implantation_type: entry.pdx.implantation_type,
-                  implantation_site: entry.pdx.implantation_site,
-                  tumor_confirmed_not_to_be_mus_or_ebv_origin: entry.pdx.tumor_confirmed_not_to_be_mus_or_ebv_origin,
-                  is_tumor_from_untreated_patient: entry.pdx.is_tumor_from_untreated_patient,
-                  passage_number: entry.pdx.passage_number,
-                  passages_tested: entry.pdx.passages_tested,
-                  validation_technique: entry.pdx.validation_technique,
-                  guid: entry.pdx.guid,
-                  samples: entry.samples
-                }] AS pdxes
-            }
-            WITH sample, diagnoses, generic_files, genetic_analyses, laboratory_tests,
-              methylation_array_files, pathology_files, sequencing_files, synonyms,
-              cell_lines, pdxes
-            RETURN [entry IN collect({
-              sample: sample,
-              diagnoses: diagnoses,
-              generic_files: generic_files,
-              genetic_analyses: genetic_analyses,
-              laboratory_tests: laboratory_tests,
-              methylation_array_files: methylation_array_files,
-              pathology_files: pathology_files,
-              sequencing_files: sequencing_files,
-              synonyms: synonyms,
-              cell_lines: cell_lines,
-              pdxes: pdxes
-            }) WHERE entry.sample IS NOT NULL | {
-              sample_id: entry.sample.sample_id,
-              anatomic_site: entry.sample.anatomic_site,
-              participant_age_at_collection: entry.sample.participant_age_at_collection,
-              sample_tumor_status: entry.sample.sample_tumor_status,
-              tumor_spatial_extent: entry.sample.tumor_spatial_extent,
-              sample_description: entry.sample.sample_description,
-              percent_tumor: entry.sample.percent_tumor,
-              percent_necrosis: entry.sample.percent_necrosis,
-              laterality: entry.sample.laterality,
-              guid: entry.sample.guid,
-              crdc_id: entry.sample.crdc_id,
-              diagnoses: entry.diagnoses,
-              generic_files: entry.generic_files,
-              genetic_analyses: entry.genetic_analyses,
-              laboratory_tests: entry.laboratory_tests,
-              methylation_array_files: entry.methylation_array_files,
-              pathology_files: entry.pathology_files,
-              sequencing_files: entry.sequencing_files,
-              synonyms: entry.synonyms,
-              cell_lines: entry.cell_lines,
-              pdxes: entry.pdxes
-            }] AS samples
+            RETURN DISTINCT 'participant' AS owner_type, null AS model, sample
+
+            UNION ALL
+
+            WITH p
+            OPTIONAL MATCH (p)<-[:of_cell_line]-(model:cell_line)
+            OPTIONAL MATCH (model)<-[:of_sample]-(sample:sample)
+            RETURN DISTINCT 'cell_line' AS owner_type, model, sample
+
+            UNION ALL
+
+            WITH p
+            OPTIONAL MATCH (p)<-[:of_pdx]-(model:pdx)
+            OPTIONAL MATCH (model)<-[:of_sample]-(sample:sample)
+            RETURN DISTINCT 'pdx' AS owner_type, model, sample
           }
-          RETURN p.guid AS id, samples
-        page_size: 5000
+
+          CALL {
+            WITH sample
+            OPTIONAL MATCH (sample)<-[:of_clinical_measure_file]-(item:clinical_measure_file)
+            RETURN collect(DISTINCT CASE WHEN item IS NOT NULL THEN {
+              clinical_measure_file_id: item.clinical_measure_file_id,
+              file_name: item.file_name,
+              data_category: item.data_category,
+              file_type: item.file_type,
+              file_description: item.file_description,
+              file_size: item.file_size,
+              md5sum: item.md5sum,
+              file_mapping_level: item.file_mapping_level,
+              file_access: item.file_access,
+              file_url: item.file_url,
+              study_source_file_url: item.study_source_file_url,
+              checksum_algorithm: item.checksum_algorithm,
+              checksum_value: item.checksum_value,
+              acl: item.acl,
+              authz: item.authz,
+              dcf_indexd_guid: item.dcf_indexd_guid,
+              guid: item.guid
+            } END) AS clinical_measure_files
+          }
+
+          CALL {
+            WITH sample
+            OPTIONAL MATCH (sample)<-[:of_cytogenomic_file]-(item:cytogenomic_file)
+            RETURN collect(DISTINCT CASE WHEN item IS NOT NULL THEN {
+              cytogenomic_file_id: item.cytogenomic_file_id,
+              file_name: item.file_name,
+              data_category: item.data_category,
+              file_type: item.file_type,
+              file_description: item.file_description,
+              file_size: item.file_size,
+              md5sum: item.md5sum,
+              file_mapping_level: item.file_mapping_level,
+              file_access: item.file_access,
+              file_url: item.file_url,
+              study_source_file_url: item.study_source_file_url,
+              cytogenomic_platform: item.cytogenomic_platform,
+              acl: item.acl,
+              authz: item.authz,
+              dcf_indexd_guid: item.dcf_indexd_guid,
+              guid: item.guid
+            } END) AS cytogenomic_files
+          }
+
+          CALL {
+            WITH sample
+            OPTIONAL MATCH (sample)<-[:of_diagnosis]-(item:diagnosis)
+            RETURN collect(DISTINCT CASE WHEN item IS NOT NULL THEN {
+              diagnosis_id: item.diagnosis_id,
+              submitted_diagnosis: item.submitted_diagnosis,
+              submitted_diagnosis_category: item.submitted_diagnosis_category,
+              submitted_diagnosis_classification_system: item.submitted_diagnosis_classification_system,
+              diagnosis_basis: item.diagnosis_basis,
+              disease_phase: item.disease_phase,
+              tumor_spatial_extent: item.tumor_spatial_extent,
+              submitted_anatomic_site: item.submitted_anatomic_site,
+              age_at_diagnosis: item.age_at_diagnosis,
+              diagnosis_comment: item.diagnosis_comment,
+              toronto_childhood_cancer_staging: item.toronto_childhood_cancer_staging,
+              tumor_stage_clinical_t: item.tumor_stage_clinical_t,
+              tumor_stage_clinical_n: item.tumor_stage_clinical_n,
+              tumor_stage_clinical_m: item.tumor_stage_clinical_m,
+              tumor_stage_source: item.tumor_stage_source,
+              tumor_grade: item.tumor_grade,
+              tumor_grade_source: item.tumor_grade_source,
+              year_of_diagnosis: item.year_of_diagnosis,
+              laterality: item.laterality,
+              diagnosis: item.diagnosis,
+              diagnosis_category: item.diagnosis_category,
+              diagnosis_classification_system: item.diagnosis_classification_system,
+              anatomic_site: item.anatomic_site,
+              guid: item.guid
+            } END) AS diagnoses
+          }
+
+          CALL {
+            WITH sample
+            OPTIONAL MATCH (sample)<-[:of_generic_file]-(item:generic_file)
+            RETURN collect(DISTINCT CASE WHEN item IS NOT NULL THEN {
+              generic_file_id: item.generic_file_id,
+              file_name: item.file_name,
+              data_category: item.data_category,
+              file_type: item.file_type,
+              file_description: item.file_description,
+              file_size: item.file_size,
+              md5sum: item.md5sum,
+              file_mapping_level: item.file_mapping_level,
+              file_access: item.file_access,
+              file_url: item.file_url,
+              study_source_file_url: item.study_source_file_url,
+              acl: item.acl,
+              authz: item.authz,
+              dcf_indexd_guid: item.dcf_indexd_guid,
+              guid: item.guid
+            } END) AS generic_files
+          }
+
+          CALL {
+            WITH sample
+            OPTIONAL MATCH (sample)<-[:of_genetic_analysis]-(item:genetic_analysis)
+            RETURN collect(DISTINCT CASE WHEN item IS NOT NULL THEN {
+              genetic_analysis_id: item.genetic_analysis_id,
+              age_at_genetic_analysis: item.age_at_genetic_analysis,
+              status: item.status,
+              alteration_category: item.alteration_category,
+              reported_significance: item.reported_significance,
+              platform: item.platform,
+              analysis_type: item.analysis_type,
+              analysis_method: item.analysis_method,
+              reference_genome: item.reference_genome,
+              chromosome: item.chromosome,
+              cytoband: item.cytoband,
+              gene_symbol: item.gene_symbol,
+              alteration_region: item.alteration_region,
+              alteration_region_number: item.alteration_region_number,
+              alteration_location_role: item.alteration_location_role,
+              transcript: item.transcript,
+              hgvs_coding: item.hgvs_coding,
+              hgvs_protein: item.hgvs_protein,
+              hgvs_genome: item.hgvs_genome,
+              allelic_ratio: item.allelic_ratio,
+              vaf_numeric: item.vaf_numeric,
+              alteration: item.alteration,
+              alteration_type: item.alteration_type,
+              alteration_effect: item.alteration_effect,
+              dna_index_numeric: item.dna_index_numeric,
+              iscn: item.iscn,
+              zygosity: item.zygosity,
+              external_references: item.external_references,
+              alteration_description: item.alteration_description,
+              guid: item.guid
+            } END) AS genetic_analyses
+          }
+
+          CALL {
+            WITH sample
+            OPTIONAL MATCH (sample)<-[:of_laboratory_test]-(item:laboratory_test)
+            RETURN collect(DISTINCT CASE WHEN item IS NOT NULL THEN {
+              laboratory_test_id: item.laboratory_test_id,
+              age_at_laboratory_test: item.age_at_laboratory_test,
+              laboratory_test_method: item.laboratory_test_method,
+              laboratory_test_name: item.laboratory_test_name,
+              specimen: item.specimen,
+              test_result_text: item.test_result_text,
+              test_result_modifier: item.test_result_modifier,
+              test_result_numeric: item.test_result_numeric,
+              test_result_unit: item.test_result_unit,
+              sensitivity: item.sensitivity,
+              guid: item.guid
+            } END) AS laboratory_tests
+          }
+
+          CALL {
+            WITH sample
+            OPTIONAL MATCH (sample)<-[:of_methylation_array_file]-(item:methylation_array_file)
+            RETURN collect(DISTINCT CASE WHEN item IS NOT NULL THEN {
+              methylation_array_file_id: item.methylation_array_file_id,
+              file_name: item.file_name,
+              data_category: item.data_category,
+              file_type: item.file_type,
+              file_description: item.file_description,
+              file_size: item.file_size,
+              md5sum: item.md5sum,
+              file_mapping_level: item.file_mapping_level,
+              file_access: item.file_access,
+              file_url: item.file_url,
+              study_source_file_url: item.study_source_file_url,
+              methylation_platform: item.methylation_platform,
+              reporter_label: item.reporter_label,
+              acl: item.acl,
+              authz: item.authz,
+              dcf_indexd_guid: item.dcf_indexd_guid,
+              guid: item.guid
+            } END) AS methylation_array_files
+          }
+
+          CALL {
+            WITH sample
+            OPTIONAL MATCH (sample)<-[:of_pathology_file]-(item:pathology_file)
+            RETURN collect(DISTINCT CASE WHEN item IS NOT NULL THEN {
+              pathology_file_id: item.pathology_file_id,
+              file_name: item.file_name,
+              data_category: item.data_category,
+              file_type: item.file_type,
+              file_description: item.file_description,
+              file_size: item.file_size,
+              md5sum: item.md5sum,
+              file_mapping_level: item.file_mapping_level,
+              file_access: item.file_access,
+              file_url: item.file_url,
+              study_source_file_url: item.study_source_file_url,
+              image_modality: item.image_modality,
+              license: item.license,
+              magnification: item.magnification,
+              fixation_embedding_method: item.fixation_embedding_method,
+              staining_method: item.staining_method,
+              deidentification_method: item.deidentification_method,
+              slim_url: item.slim_url,
+              acl: item.acl,
+              authz: item.authz,
+              dcf_indexd_guid: item.dcf_indexd_guid,
+              guid: item.guid
+            } END) AS pathology_files
+          }
+
+          CALL {
+            WITH sample
+            OPTIONAL MATCH (sample)<-[:of_sequencing_file]-(item:sequencing_file)
+            RETURN collect(DISTINCT CASE WHEN item IS NOT NULL THEN {
+              sequencing_file_id: item.sequencing_file_id,
+              file_name: item.file_name,
+              data_category: item.data_category,
+              file_type: item.file_type,
+              file_description: item.file_description,
+              file_size: item.file_size,
+              md5sum: item.md5sum,
+              file_mapping_level: item.file_mapping_level,
+              file_access: item.file_access,
+              file_url: item.file_url,
+              study_source_file_url: item.study_source_file_url,
+              library_id: item.library_id,
+              library_selection: item.library_selection,
+              library_strategy: item.library_strategy,
+              library_layout: item.library_layout,
+              library_source_material: item.library_source_material,
+              library_source_molecule: item.library_source_molecule,
+              number_of_bp: item.number_of_bp,
+              number_of_reads: item.number_of_reads,
+              avg_read_length: item.avg_read_length,
+              coverage: item.coverage,
+              reference_genome_assembly: item.reference_genome_assembly,
+              design_description: item.design_description,
+              platform: item.platform,
+              instrument_model: item.instrument_model,
+              checksum_algorithm: item.checksum_algorithm,
+              checksum_value: item.checksum_value,
+              custom_assembly_fasta_file_for_alignment: item.custom_assembly_fasta_file_for_alignment,
+              sequence_alignment_software: item.sequence_alignment_software,
+              cDNA_read: item.cDNA_read,
+              cDNA_read_size: item.cDNA_read_size,
+              cDNA_read_offset: item.cDNA_read_offset,
+              cell_barcode_offset: item.cell_barcode_offset,
+              cell_barcode_read: item.cell_barcode_read,
+              cell_barcode_size: item.cell_barcode_size,
+              single_cell_entity: item.single_cell_entity,
+              dissociation_method: item.dissociation_method,
+              end_bias: item.end_bias,
+              total_number_of_input_cells: item.total_number_of_input_cells,
+              library_construction_method: item.library_construction_method,
+              library_strand: item.library_strand,
+              protocols_link: item.protocols_link,
+              reverse_transcription_primer: item.reverse_transcription_primer,
+              spike_in: item.spike_in,
+              UMI_barcode_offset: item.UMI_barcode_offset,
+              UMI_barcode_read: item.UMI_barcode_read,
+              UMI_barcode_size: item.UMI_barcode_size,
+              acl: item.acl,
+              authz: item.authz,
+              dcf_indexd_guid: item.dcf_indexd_guid,
+              guid: item.guid
+            } END) AS sequencing_files
+          }
+
+          CALL {
+            WITH sample
+            OPTIONAL MATCH (sample)<-[:of_synonym]-(item:synonym)
+            RETURN collect(DISTINCT CASE WHEN item IS NOT NULL THEN {
+              synonym_id: item.synonym_id,
+              repository_of_synonym_id: item.repository_of_synonym_id,
+              associated_id: item.associated_id,
+              domain_description: item.domain_description,
+              domain_category: item.domain_category,
+              data_location: item.data_location,
+              guid: item.guid
+            } END) AS synonyms
+          }
+
+          WITH p, owner_type, model, collect(CASE WHEN sample IS NOT NULL THEN {
+            sample_id: sample.sample_id,
+            submitted_anatomic_site: sample.submitted_anatomic_site,
+            participant_age_at_collection: sample.participant_age_at_collection,
+            sample_tumor_status: sample.sample_tumor_status,
+            tumor_spatial_extent: sample.tumor_spatial_extent,
+            sample_description: sample.sample_description,
+            percent_tumor: sample.percent_tumor,
+            percent_necrosis: sample.percent_necrosis,
+            laterality: sample.laterality,
+            anatomic_site: sample.anatomic_site,
+            sample_parent_type: sample.sample_parent_type,
+            guid: sample.guid,
+            clinical_measure_files: clinical_measure_files,
+            cytogenomic_files: cytogenomic_files,
+            diagnoses: diagnoses,
+            generic_files: generic_files,
+            genetic_analyses: genetic_analyses,
+            laboratory_tests: laboratory_tests,
+            methylation_array_files: methylation_array_files,
+            pathology_files: pathology_files,
+            sequencing_files: sequencing_files,
+            synonyms: synonyms
+          } END) AS owned_samples
+
+          // Direct samples have one group. Each model retains its own sample group.
+          RETURN p.guid AS id,
+            head(collect(CASE WHEN owner_type = 'participant' THEN owned_samples END)) AS samples,
+            collect(CASE WHEN owner_type = 'cell_line' AND model IS NOT NULL THEN {
+              cell_line_id: model.cell_line_id,
+              source: model.source,
+              cell_line_passage_number: model.cell_line_passage_number,
+              guid: model.guid,
+              samples: owned_samples
+            } END) AS cell_lines,
+            collect(CASE WHEN owner_type = 'pdx' AND model IS NOT NULL THEN {
+              pdx_id: model.pdx_id,
+              model_id: model.model_id,
+              mouse_strain: model.mouse_strain,
+              sample_type_for_implantation: model.sample_type_for_implantation,
+              implantation_type: model.implantation_type,
+              implantation_site: model.implantation_site,
+              tumor_confirmed_not_to_be_mus_or_ebv_origin: model.tumor_confirmed_not_to_be_mus_or_ebv_origin,
+              is_tumor_from_untreated_patient: model.is_tumor_from_untreated_patient,
+              passage_number: model.passage_number,
+              passages_tested: model.passages_tested,
+              validation_technique: model.validation_technique,
+              guid: model.guid,
+              samples: owned_samples
+            } END) AS pdxes
+          ORDER BY id
+        page_size: 1000
 
   # Study-level cohort metadata excluding the participant path through consent_group.
   - index_name: studies_for_cohorts
