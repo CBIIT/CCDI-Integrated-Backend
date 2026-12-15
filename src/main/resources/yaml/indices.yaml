@@ -1919,11 +1919,13 @@ indices:
   # Study-level cohort metadata excluding the participant path through consent_group.
   - index_name: studies_for_cohorts
     id_field: "guid"
-    mapping: # Properties follow their node order in ccdi-dcc-model.yml tag 1.0.0.
+    mapping:
       keyword:
         - guid
         - study_id
         - dbgap_accession
+        - study_accession
+        - study_source
         - study_name
         - study_acronym
         - study_description
@@ -1943,10 +1945,10 @@ indices:
         - clinical_measure_files.acl
         - clinical_measure_files.authz
         - clinical_measure_files.file_url
+        - clinical_measure_files.study_source_file_url
         - clinical_measure_files.dcf_indexd_guid
         - clinical_measure_files.checksum_algorithm
         - clinical_measure_files.checksum_value
-        - clinical_measure_files.participant_list
         - clinical_measure_files.guid
         - generic_files.generic_file_id
         - generic_files.file_name
@@ -1959,6 +1961,7 @@ indices:
         - generic_files.acl
         - generic_files.authz
         - generic_files.file_url
+        - generic_files.study_source_file_url
         - generic_files.dcf_indexd_guid
         - generic_files.guid
         - publications.publication_id
@@ -2024,6 +2027,8 @@ indices:
           RETURN
             stu.study_id AS study_id,
             stu.dbgap_accession AS dbgap_accession,
+            stu.study_accession AS study_accession,
+            stu.study_source AS study_source,
             stu.study_name AS study_name,
             stu.study_acronym AS study_acronym,
             stu.study_description AS study_description,
@@ -2060,10 +2065,10 @@ indices:
               acl: item.acl,
               authz: item.authz,
               file_url: item.file_url,
+              study_source_file_url: item.study_source_file_url,
               dcf_indexd_guid: item.dcf_indexd_guid,
               checksum_algorithm: item.checksum_algorithm,
               checksum_value: item.checksum_value,
-              participant_list: item.participant_list,
               guid: item.guid
             } END AS projected_item
           WITH
@@ -2095,6 +2100,7 @@ indices:
               acl: item.acl,
               authz: item.authz,
               file_url: item.file_url,
+              study_source_file_url: item.study_source_file_url,
               dcf_indexd_guid: item.dcf_indexd_guid,
               guid: item.guid
             } END AS projected_item
