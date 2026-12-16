@@ -54,7 +54,7 @@ jobs:
     - name: Build
       id: build-image
       run: |
-        docker build -t $ECR_REPOSITORY:$IMAGE_TAG .
+        docker build --pull -t $ECR_REPOSITORY:$IMAGE_TAG .
 
     - name: Set Trivy exit code
       run: |
