@@ -73,6 +73,12 @@ docker run --rm \
 ### NIH Network Certificate Workaround
 On the NIH network, Maven dependency downloads may fail inside Docker with a Java certificate error like ````PKIX path building failed````. This means the container JVM does not trust the local NIH certificate chain. For a disposable test container, extract the certificate chain and import it into the container truststore before running Maven.
 
+## Production container
+The runtime image uses Temurin Java 21 on Ubuntu 24.04. The release build pulls
+fresh base images and applies available Ubuntu package updates. The runtime
+does not include `curl` or `wget`; configure deployment probes to use an HTTP
+or TCP check from outside the container rather than invoking those tools inside it.
+
 
 ## Configuration
 The following file will need to be edited to configure the Bento Backend Code to work within a Bento based application:

@@ -8,8 +8,22 @@ RUN mvn -DskipTests clean package \
  && cd /usr/src/app/extracted \
  && jar -xf /usr/src/app/target/Bento-0.0.1.war
 
-# Runtime stage - patched Java 21, non-root
-FROM eclipse-temurin:21.0.13.1_2-jre-noble AS final
+# Copy only the JRE, not the tools and libraries used to fetch and verify it.
+FROM eclipse-temurin:21.0.13.1_2-jre-noble AS jre
+
+FROM ubuntu:24.04 AS final
+
+ENV JAVA_HOME=/opt/java/openjdk
+ENV PATH="${JAVA_HOME}/bin:${PATH}" LANG=en_US.UTF-8 LANGUAGE=en_US:en LC_ALL=en_US.UTF-8
+
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --with-new-pkgs \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        ca-certificates fontconfig locales tzdata \
+ && locale-gen en_US.UTF-8 \
+ && rm -rf /var/lib/apt/lists/*
+
+COPY --from=jre /opt/java/openjdk /opt/java/openjdk
 
 WORKDIR /app
 
