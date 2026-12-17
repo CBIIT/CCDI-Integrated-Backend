@@ -3583,10 +3583,8 @@ indices:
   #   with a given Diagnosis record:
   # (:diagnosis)-[:of_diagnosis]->(:participant)
   # (:diagnosis)-[:of_diagnosis]->(:sample)-[:of_sample]->(:participant)
-  # (:diagnosis)-[:of_diagnosis]->(:sample)-[:of_sample]->(:cell_line)
-  #   -[:of_cell_line]->(:sample)-[:of_sample]->(:participant)
-  # (:diagnosis)-[:of_diagnosis]->(:sample)-[:of_sample]->(:pdx)
-  #   -[:of_pdx]->(:sample)-[:of_sample]->(:participant)
+  # (:diagnosis)-[:of_diagnosis]->(:sample)-[:of_sample]->(:cell_line)-[:of_cell_line]->(:participant)
+  # (:diagnosis)-[:of_diagnosis]->(:sample)-[:of_sample]->(:pdx)-[:of_pdx]->(:participant)
   - index_name: diagnoses_cohort_manifest
     id_field: "guid"
     mapping:
@@ -3615,16 +3613,14 @@ indices:
 
           MATCH (d:diagnosis)-[:of_diagnosis]->(:sample)
                 -[:of_sample]->(:cell_line)
-                -[:of_cell_line]->(:sample)
-                -[:of_sample]->(p:participant)
+                -[:of_cell_line]->(p:participant)
           RETURN d, p
 
           UNION ALL
 
           MATCH (d:diagnosis)-[:of_diagnosis]->(:sample)
                 -[:of_sample]->(:pdx)
-                -[:of_pdx]->(:sample)
-                -[:of_sample]->(p:participant)
+                -[:of_pdx]->(p:participant)
           RETURN d, p
         }
 
