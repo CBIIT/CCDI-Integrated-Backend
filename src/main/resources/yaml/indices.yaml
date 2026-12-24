@@ -2362,7 +2362,10 @@ indices:
         - race_str
         - sex_at_birth
         - occupation
+        - species
         - study_id
+        - study_accession
+        - study_source
         - consent_group_id
         - consent_group_name
         - dbgap_accession
@@ -2395,6 +2398,8 @@ indices:
         # Treatment filters
         - treatment_filters.guid
         - treatment_filters.treatment_type
+        - treatment_filters.dose_type
+        - treatment_filters.submitted_anatomic_site
         # Diagnosis display fields
         - diagnosis_classification_system
         - diagnosis_classification_system_str
@@ -2431,21 +2436,35 @@ indices:
         - treatment_response_filters.response
         # (Sample, Diagnosis, Genetic Analysis, File) filters
         - sample_diagnosis_genetic_analysis_file_filters.sample_anatomic_site
+        - sample_diagnosis_genetic_analysis_file_filters.sample_submitted_anatomic_site
+        - sample_diagnosis_genetic_analysis_file_filters.sample_parent_type
         - sample_diagnosis_genetic_analysis_file_filters.sample_tumor_status
         - sample_diagnosis_genetic_analysis_file_filters.tumor_spatial_extent
         - sample_diagnosis_genetic_analysis_file_filters.diagnosis
+        - sample_diagnosis_genetic_analysis_file_filters.submitted_diagnosis
+        - sample_diagnosis_genetic_analysis_file_filters.submitted_diagnosis_category
+        - sample_diagnosis_genetic_analysis_file_filters.submitted_diagnosis_classification_system
         - sample_diagnosis_genetic_analysis_file_filters.diagnosis_category
         - sample_diagnosis_genetic_analysis_file_filters.diagnosis_anatomic_site
         - sample_diagnosis_genetic_analysis_file_filters.diagnosis_classification_system
         - sample_diagnosis_genetic_analysis_file_filters.diagnosis_basis
         - sample_diagnosis_genetic_analysis_file_filters.disease_phase
         - sample_diagnosis_genetic_analysis_file_filters.reported_significance
-        - sample_diagnosis_genetic_analysis_file_filters.reported_significance_system
         - sample_diagnosis_genetic_analysis_file_filters.gene_symbol
         - sample_diagnosis_genetic_analysis_file_filters.alteration
-        - sample_diagnosis_genetic_analysis_file_filters.fusion_partner_gene
         - sample_diagnosis_genetic_analysis_file_filters.alteration_type
+        - sample_diagnosis_genetic_analysis_file_filters.alteration_category
+        - sample_diagnosis_genetic_analysis_file_filters.alteration_description
+        - sample_diagnosis_genetic_analysis_file_filters.alteration_region
+        - sample_diagnosis_genetic_analysis_file_filters.alteration_region_number
+        - sample_diagnosis_genetic_analysis_file_filters.alteration_location_role
+        - sample_diagnosis_genetic_analysis_file_filters.analysis_type
+        - sample_diagnosis_genetic_analysis_file_filters.analysis_method
+        - sample_diagnosis_genetic_analysis_file_filters.platform
+        - sample_diagnosis_genetic_analysis_file_filters.zygosity
+        - sample_diagnosis_genetic_analysis_file_filters.external_references
         - sample_diagnosis_genetic_analysis_file_filters.status
+        - sample_diagnosis_genetic_analysis_file_filters.file_guids
         - sample_diagnosis_genetic_analysis_file_filters.data_category
         - sample_diagnosis_genetic_analysis_file_filters.file_type
         - sample_diagnosis_genetic_analysis_file_filters.file_mapping_level
@@ -2506,6 +2525,8 @@ indices:
             p.guid AS id,
             stu.study_id AS study_id,
             stu.dbgap_accession AS dbgap_accession,
+            stu.study_accession AS study_accession,
+            stu.study_source AS study_source,
             stu.study_phase AS study_phase,
             stu.study_acronym AS study_acronym,
             stu.study_name AS study_name
@@ -2533,7 +2554,8 @@ indices:
             p.participant_id AS participant_id,
             p.race AS race,
             p.sex_at_birth AS sex_at_birth,
-            p.occupation AS occupation
+            p.occupation AS occupation,
+            p.species AS species
           RETURN *,
             reduce(result = '', i IN range(0, size(race) - 1) |
               result + CASE WHEN i = 0 THEN '' ELSE '; ' END
@@ -2639,6 +2661,8 @@ indices:
             RETURN collect({
               guid: record.guid,
               treatment_type: record.treatment_type,
+              dose_type: record.dose_type,
+              submitted_anatomic_site: record.submitted_anatomic_site,
               age_at_treatment_start: record.age_at_treatment_start,
               age_at_treatment_end: record.age_at_treatment_end
             }) AS treatment_filters
@@ -2805,7 +2829,7 @@ indices:
           WITH p
           SKIP $skip LIMIT $limit
 
-          OPTIONAL MATCH (stu:study)<--(:consent_group)<--(p)
+          OPTIONAL MATCH (stu:study)<-[:of_consent_group]-(:consent_group)<-[:of_participant]-(p)
           WITH
             p,
             stu.study_id AS study_id_gs
@@ -3043,8 +3067,7 @@ indices:
 
           // Diagnoses attached to samples derived through a cell line or PDX
           OPTIONAL MATCH
-            (p)<-[:of_sample]-(:sample)
-              <-[:of_cell_line|of_pdx]-(model)
+            (p)<-[:of_cell_line|of_pdx]-(model)
               <-[:of_sample]-(:sample)
               <-[:of_diagnosis]-(model_sample_dg:diagnosis)
           WHERE model:cell_line OR model:pdx
@@ -3130,100 +3153,60 @@ indices:
         query: |
           MATCH (p:participant)
           WITH p
+          ORDER BY p.guid
           SKIP $skip LIMIT $limit
 
-          // Direct participant samples: self-context
-          OPTIONAL MATCH (p)<--(s1:sample)
-          WITH
-            p,
-            collect(DISTINCT { sm: s1, source_sm: s1 }) AS direct_contexts
-
-          // Model-linked samples: p <- Sample_1 <- cell_line/pdx <- Sample_2
-          OPTIONAL MATCH (p)<-[:of_sample]-(s1_model:sample)<--(model)<--(s2:sample)
+          OPTIONAL MATCH (p)<-[:of_sample]-(direct_sample:sample)
+          WITH p, collect(DISTINCT direct_sample) AS direct_samples
+          OPTIONAL MATCH (p)<-[:of_cell_line|of_pdx]-(model)<-[:of_sample]-(model_sample:sample)
           WHERE model:cell_line OR model:pdx
+          WITH p, direct_samples + collect(DISTINCT model_sample) AS samples
 
+          OPTIONAL MATCH (st:study)<-[:of_consent_group]-(:consent_group)<-[:of_participant]-(p)
+          OPTIONAL MATCH (st)<-[:of_clinical_measure_file|of_generic_file]-(study_file)
           WITH
             p,
-            [ctx IN (
-              direct_contexts
-              + collect(DISTINCT { sm: s1_model, source_sm: s1_model })
-              + collect(DISTINCT { sm: s2, source_sm: s2 })
-              + collect(DISTINCT { sm: s1_model, source_sm: s2 })
-              + collect(DISTINCT { sm: s2, source_sm: s1_model })
-            )
-            WHERE ctx.sm IS NOT NULL AND ctx.source_sm IS NOT NULL] AS sample_contexts
-
-          WITH
-            p,
-            CASE
-              WHEN size(sample_contexts) = 0 THEN [{ sm: null, source_sm: null }]
-              ELSE sample_contexts
-            END AS sample_contexts
-
-          // Study-level files
-          OPTIONAL MATCH (st:study)<--(:consent_group)<--(p)
-          OPTIONAL MATCH (st)<--(study_file)
-          WHERE study_file:clinical_measure_file
-            OR study_file:generic_file
-
-          WITH
-            p,
-            sample_contexts,
+            samples,
             collect(DISTINCT study_file) AS study_files
 
-          OPTIONAL MATCH (p)<--(participant_file)
-          WHERE participant_file:clinical_measure_file
-            OR participant_file:generic_file
-            OR participant_file:radiology_file
+          OPTIONAL MATCH (p)<-[:of_clinical_measure_file|of_generic_file|of_radiology_file]-(participant_file)
 
           WITH
             p,
-            sample_contexts,
+            samples,
             study_files,
             collect(DISTINCT participant_file) AS participant_files
 
-          OPTIONAL MATCH (p)<--(participant_dg:diagnosis)
+          OPTIONAL MATCH (p)<-[:of_diagnosis]-(participant_dg:diagnosis)
 
           WITH
             p,
-            sample_contexts,
+            samples,
             study_files,
             participant_files,
             collect(DISTINCT participant_dg) AS participant_diagnoses
 
-          OPTIONAL MATCH (p)<--(participant_ga:genetic_analysis)
+          OPTIONAL MATCH (p)<-[:of_genetic_analysis]-(participant_ga:genetic_analysis)
 
           WITH
             p,
-            sample_contexts,
+            samples,
             study_files,
             participant_files,
             participant_diagnoses,
             collect(DISTINCT participant_ga) AS participant_gas
 
-          UNWIND sample_contexts AS ctx
-
-          WITH
-            p,
-            ctx.sm AS sm,
-            ctx.source_sm AS source_sm,
-            study_files,
-            participant_files,
-            participant_diagnoses,
-            participant_gas
-
-          // Source sample-level files
-          OPTIONAL MATCH (source_sm)<--(sample_file)
-          WHERE sample_file:sequencing_file
-            OR sample_file:generic_file
-            OR sample_file:methylation_array_file
-            OR sample_file:pathology_file
-            OR sample_file:cytogenomic_file
+          // Match sample-level records only to the sample that owns them.
+          UNWIND CASE WHEN size(samples) = 0 THEN [null] ELSE samples END AS sm
+          WITH DISTINCT p, sm, study_files, participant_files, participant_diagnoses, participant_gas
+          OPTIONAL MATCH (sm)<-[
+            :of_clinical_measure_file|of_cytogenomic_file|of_generic_file|
+            of_methylation_array_file|of_pathology_file|of_sequencing_file
+          ]-(sample_file)
 
           WITH
             p,
             sm,
-            source_sm,
             study_files,
             participant_files,
             participant_diagnoses,
@@ -3231,12 +3214,11 @@ indices:
             collect(DISTINCT sample_file) AS sample_files
 
           // Source sample-level diagnosis
-          OPTIONAL MATCH (source_sm)<--(sample_dg:diagnosis)
+          OPTIONAL MATCH (sm)<-[:of_diagnosis]-(sample_dg:diagnosis)
 
           WITH
             p,
             sm,
-            source_sm,
             study_files,
             participant_files,
             participant_diagnoses,
@@ -3245,7 +3227,7 @@ indices:
             collect(DISTINCT sample_dg) AS sample_diagnoses
 
           // Source sample-level genetic analysis
-          OPTIONAL MATCH (source_sm)<--(sample_ga:genetic_analysis)
+          OPTIONAL MATCH (sm)<-[:of_genetic_analysis]-(sample_ga:genetic_analysis)
 
           WITH
             p,
@@ -3256,11 +3238,14 @@ indices:
             collect(DISTINCT sample_ga) + participant_gas AS gas
 
           CALL {
-            WITH files
+            WITH [file IN files WHERE file.guid IS NOT NULL] AS files
 
             UNWIND CASE WHEN size(files) = 0 THEN [null] ELSE files END AS file
 
-            WITH DISTINCT
+            // Keep every file identity without multiplying nested rows with identical facets.
+            WITH file
+            ORDER BY file.guid
+            WITH
               file.data_category AS data_category,
               file.file_type AS file_type,
               file.file_mapping_level AS file_mapping_level,
@@ -3283,7 +3268,8 @@ indices:
                 WHEN file IS NOT NULL AND file:sequencing_file
                 THEN file.library_strategy
                 ELSE null
-              END AS library_strategy
+              END AS library_strategy,
+              collect(DISTINCT file.guid) AS file_guids
 
             RETURN collect([
               data_category,
@@ -3292,7 +3278,8 @@ indices:
               library_selection,
               library_source_material,
               library_source_molecule,
-              library_strategy
+              library_strategy,
+              file_guids
             ]) AS file_filter_keys
           }
 
@@ -3313,14 +3300,17 @@ indices:
               toString(dg.diagnosis_id) AS diagnosis_id,
               dg.diagnosis_comment AS diagnosis_comment,
               // Diagnosis tumor classification uses tumor_spatial_extent in the current model.
-              coalesce(dg.tumor_classification, dg.tumor_spatial_extent) AS tumor_classification,
+              dg.tumor_spatial_extent AS tumor_classification,
               dg.toronto_childhood_cancer_staging AS toronto_childhood_cancer_staging,
               dg.tumor_grade AS tumor_grade,
               dg.tumor_stage_clinical_t AS tumor_stage_clinical_t,
               dg.tumor_stage_clinical_n AS tumor_stage_clinical_n,
               dg.tumor_stage_clinical_m AS tumor_stage_clinical_m,
               // Filters include both sources; displays prefer participant diagnoses.
-              (size(participant_diagnoses) = 0 OR dg IN participant_diagnoses) AS include_in_display
+              (size(participant_diagnoses) = 0 OR dg IN participant_diagnoses) AS include_in_display,
+              dg.submitted_diagnosis AS submitted_diagnosis,
+              dg.submitted_diagnosis_category AS submitted_diagnosis_category,
+              dg.submitted_diagnosis_classification_system AS submitted_diagnosis_classification_system
 
             RETURN collect([
               age_at_diagnosis,
@@ -3339,7 +3329,10 @@ indices:
               tumor_stage_clinical_t,
               tumor_stage_clinical_n,
               tumor_stage_clinical_m,
-              diagnosis_id
+              diagnosis_id,
+              submitted_diagnosis,
+              submitted_diagnosis_category,
+              submitted_diagnosis_classification_system
             ]) AS diagnosis_filter_keys
           }
 
@@ -3348,37 +3341,36 @@ indices:
 
             UNWIND CASE WHEN size(gas) = 0 THEN [null] ELSE gas END AS ga
 
-            // Expand stringified gene lists ("[ABL1, BRD3, ...]") into individual gene symbols
-            // so nested filters/aggs bucket and match one gene at a time.
+            // Expand 2.2.0 gene lists and accept legacy string values during the transition.
             WITH ga,
               CASE
-                WHEN ga IS NULL OR ga.gene_symbol IS NULL THEN [null]
+                WHEN ga.gene_symbol IS NULL THEN [null]
+                WHEN valueType(ga.gene_symbol) STARTS WITH 'LIST' THEN
+                  CASE WHEN size(ga.gene_symbol) = 0 THEN [null] ELSE ga.gene_symbol END
                 WHEN ga.gene_symbol STARTS WITH '[' AND ga.gene_symbol ENDS WITH ']' THEN
-                  [x IN split(replace(substring(ga.gene_symbol, 1, size(ga.gene_symbol)-2), "'", ""), ",") |
-                    CASE WHEN trim(x) = '' THEN 'Not Reported' ELSE trim(x) END]
-                WHEN trim(toString(ga.gene_symbol)) = '' THEN ['Not Reported']
-                ELSE [trim(toString(ga.gene_symbol))]
-              END AS gene_symbol_arr
-            UNWIND gene_symbol_arr AS gene_symbol
+                  split(replace(substring(ga.gene_symbol, 1, size(ga.gene_symbol) - 2), "'", ""), ",")
+                ELSE [ga.gene_symbol]
+              END AS gene_symbols
+            UNWIND gene_symbols AS gene
 
-            WITH DISTINCT
-              ga.reported_significance AS reported_significance,
-              ga.reported_significance_system AS reported_significance_system,
-              gene_symbol,
-              ga.alteration AS alteration,
-              ga.fusion_partner_gene AS fusion_partner_gene,
-              ga.alteration_type AS alteration_type,
-              ga.status AS status
-
-            RETURN collect([
-              reported_significance,
-              reported_significance_system,
-              gene_symbol,
-              alteration,
-              fusion_partner_gene,
-              alteration_type,
-              status
-            ]) AS genetic_analysis_filter_keys
+            RETURN collect(DISTINCT {
+              reported_significance: ga.reported_significance,
+              gene_symbol: CASE WHEN gene IS NULL THEN null
+                WHEN trim(gene) = '' THEN 'Not Reported' ELSE trim(gene) END,
+              alteration: ga.alteration,
+              alteration_type: ga.alteration_type,
+              alteration_category: ga.alteration_category,
+              alteration_description: ga.alteration_description,
+              alteration_region: ga.alteration_region,
+              alteration_region_number: ga.alteration_region_number,
+              alteration_location_role: ga.alteration_location_role,
+              analysis_type: ga.analysis_type,
+              analysis_method: ga.analysis_method,
+              platform: ga.platform,
+              zygosity: ga.zygosity,
+              external_references: ga.external_references,
+              status: ga.status
+            }) AS genetic_analysis_filter_keys
           }
 
           UNWIND file_filter_keys AS file_filter_key
@@ -3392,6 +3384,8 @@ indices:
 
             // Sample facets
             sm.anatomic_site AS sample_anatomic_site,
+            sm.submitted_anatomic_site AS sample_submitted_anatomic_site,
+            sm.sample_parent_type AS sample_parent_type,
             sm.participant_age_at_collection AS participant_age_at_collection,
             sm.sample_tumor_status AS sample_tumor_status,
             sm.tumor_spatial_extent AS tumor_spatial_extent,
@@ -3404,15 +3398,26 @@ indices:
             diagnosis_filter_key[4] AS diagnosis_category,
             diagnosis_filter_key[5] AS diagnosis_basis,
             diagnosis_filter_key[6] AS diagnosis,
+            diagnosis_filter_key[17] AS submitted_diagnosis,
+            diagnosis_filter_key[18] AS submitted_diagnosis_category,
+            diagnosis_filter_key[19] AS submitted_diagnosis_classification_system,
 
             // Genetic Analysis facets
-            genetic_analysis_filter_key[0] AS reported_significance,
-            genetic_analysis_filter_key[1] AS reported_significance_system,
-            genetic_analysis_filter_key[2] AS gene_symbol,
-            genetic_analysis_filter_key[3] AS alteration,
-            genetic_analysis_filter_key[4] AS fusion_partner_gene,
-            genetic_analysis_filter_key[5] AS alteration_type,
-            genetic_analysis_filter_key[6] AS status,
+            genetic_analysis_filter_key.reported_significance AS reported_significance,
+            genetic_analysis_filter_key.gene_symbol AS gene_symbol,
+            genetic_analysis_filter_key.alteration AS alteration,
+            genetic_analysis_filter_key.alteration_type AS alteration_type,
+            genetic_analysis_filter_key.alteration_category AS alteration_category,
+            genetic_analysis_filter_key.alteration_description AS alteration_description,
+            genetic_analysis_filter_key.alteration_region AS alteration_region,
+            genetic_analysis_filter_key.alteration_region_number AS alteration_region_number,
+            genetic_analysis_filter_key.alteration_location_role AS alteration_location_role,
+            genetic_analysis_filter_key.analysis_type AS analysis_type,
+            genetic_analysis_filter_key.analysis_method AS analysis_method,
+            genetic_analysis_filter_key.platform AS platform,
+            genetic_analysis_filter_key.zygosity AS zygosity,
+            genetic_analysis_filter_key.external_references AS external_references,
+            genetic_analysis_filter_key.status AS status,
 
             // File facets
             file_filter_key[0] AS data_category,
@@ -3421,13 +3426,16 @@ indices:
             file_filter_key[3] AS library_selection,
             file_filter_key[4] AS library_source_material,
             file_filter_key[5] AS library_source_molecule,
-            file_filter_key[6] AS library_strategy
+            file_filter_key[6] AS library_strategy,
+            file_filter_key[7] AS file_guids
 
           WITH
             id,
             collect(DISTINCT diagnosis_display_key) AS diagnosis_display_keys,
             collect(DISTINCT {
               sample_anatomic_site: sample_anatomic_site,
+              sample_submitted_anatomic_site: sample_submitted_anatomic_site,
+              sample_parent_type: sample_parent_type,
               participant_age_at_collection: participant_age_at_collection,
               sample_tumor_status: sample_tumor_status,
               tumor_spatial_extent: tumor_spatial_extent,
@@ -3438,15 +3446,27 @@ indices:
               diagnosis_category: diagnosis_category,
               diagnosis_basis: diagnosis_basis,
               diagnosis: diagnosis,
+              submitted_diagnosis: submitted_diagnosis,
+              submitted_diagnosis_category: submitted_diagnosis_category,
+              submitted_diagnosis_classification_system: submitted_diagnosis_classification_system,
               reported_significance: reported_significance,
-              reported_significance_system: reported_significance_system,
               gene_symbol: gene_symbol,
               alteration: alteration,
-              fusion_partner_gene: fusion_partner_gene,
               alteration_type: alteration_type,
+              alteration_category: alteration_category,
+              alteration_description: alteration_description,
+              alteration_region: alteration_region,
+              alteration_region_number: alteration_region_number,
+              alteration_location_role: alteration_location_role,
+              analysis_type: analysis_type,
+              analysis_method: analysis_method,
+              platform: platform,
+              zygosity: zygosity,
+              external_references: external_references,
               status: status,
               data_category: data_category,
               file_type: file_type,
+              file_guids: file_guids,
               file_mapping_level: file_mapping_level,
               library_selection: library_selection,
               library_source_material: library_source_material,
